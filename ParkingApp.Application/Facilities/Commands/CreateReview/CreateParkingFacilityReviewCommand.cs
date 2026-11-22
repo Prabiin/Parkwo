@@ -32,9 +32,34 @@ public sealed class CreateParkingFacilityReviewCommandHandler(IApplicationDbCont
             return Result<Guid>.Failure(
                 "This facility must be verified before it can be reviewed.");
 
-        // TODO(bookings): require a completed booking/payment for this facility + author,
-        // so only riders who actually used it can review. (A dedicated visit table was
-        // removed as redundant — bookings are the stronger proof.)
+        // The lot's own people cannot rate it: the individual owner, or anyone
+        // in the owning organization (owner, admin or monitor alike).
+        var isOwnSide = await context.ParkingProviders
+            .AnyAsync(p => p.Id == facility.ProviderId
+                           && (p.OwnerUserId == userId
+                               || (p.OwnerOrganizationId != null
+                                   && context.UserOrganizations.Any(m =>
+                                       m.OrganizationId == p.OwnerOrganizationId
+                                       && m.UserId == userId))),
+                cancellationToken);
+
+        if (isOwnSide)
+            return Result<Guid>.Failure(
+                "You can't review a parking lot you own or manage.", 403);
+
+        // Only riders who actually parked here may review: at least one stay
+        // that was paid for and closed at the exit gate.
+        var hasCompletedStay = await context.Bookings
+            .AnyAsync(b => b.UserId == userId
+                           && b.FacilityId == request.FacilityId
+                           && b.Status == BookingStatusEnum.Completed
+                           && context.Payments.Any(p => p.BookingId == b.Id
+                                                        && p.Status == PaymentStatusEnum.Completed),
+                cancellationToken);
+
+        if (!hasCompletedStay)
+            return Result<Guid>.Failure(
+                "You can review this parking after you've completed a paid stay here.", 403);
 
         var alreadyReviewed = await context.ParkingFacilityReviews
             .AnyAsync(r => r.FacilityId == request.FacilityId && r.AuthorId == userId, cancellationToken);

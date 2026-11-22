@@ -24,6 +24,9 @@ public class BackOfficeMenuConfiguration : IEntityTypeConfiguration<BackOfficeMe
     private static readonly Guid MenuLicensesId = new("4d29f0ec-c3b5-4174-e0f8-9fab1c2d3e40");
     private static readonly Guid MenuRidersId = new("5e3a01fd-d4c6-4285-f109-ab0c1d2e3f51");
 
+    // Owner withdrawals (payout review queue)
+    private static readonly Guid MenuWithdrawalsId = new("12378130-695c-41ed-a7fd-21a29159b96b");
+
     private static readonly DateTimeOffset SeedTime = new(1970, 1, 1, 0, 0, 0, TimeSpan.Zero);
 
     public void Configure(EntityTypeBuilder<BackOfficeMenu> builder)
@@ -228,6 +231,20 @@ public class BackOfficeMenuConfiguration : IEntityTypeConfiguration<BackOfficeMe
                 Icon = "motorcycle",
                 SortOrder = 2,
                 ParentMenuId = MenuRidersManagementId,
+                CreatedAtUtc = SeedTime,
+                UpdatedAtUtc = null,
+                CreatedBy = null,
+                UpdatedBy = null
+            },
+            new BackOfficeMenu
+            {
+                Id = MenuWithdrawalsId,
+                Key = "Withdrawals",
+                Title = "Withdrawals",
+                Route = "/withdrawals",
+                Icon = "payments",
+                SortOrder = 7,
+                ParentMenuId = null,
                 CreatedAtUtc = SeedTime,
                 UpdatedAtUtc = null,
                 CreatedBy = null,

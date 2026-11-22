@@ -58,7 +58,19 @@ uploads/
 
 # Environment secrets (server .env — never commit)
 .env
+.env.*
 !.env.example
+
+# Secrets — never commit. Local secrets belong in `dotnet user-secrets`
+# (outside the repo); servers use environment variables / AWS Secrets Manager.
+# Only secrets.template.json (placeholders) is tracked.
+secrets.json
+*.secrets.json
+appsettings.*.local.json
+appsettings.Local.json
+*.pfx
+*.pem
+*.key
 
 ## OS
 

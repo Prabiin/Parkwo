@@ -7,9 +7,16 @@ using ParkingApp.Domain.Common.Enums;
 
 namespace ParkingApp.Application.ParkingProviders.Commands.Create;
 
+/// <param name="PayoutAccount">
+/// Required: all rider payments land in Parkwo's account, and this is where
+/// Parkwo sends the owner's share.
+/// </param>
+/// <param name="PayoutFrequency">How often the owner can withdraw: Weekly (1) or Monthly (2).</param>
 public sealed record CreateParkingProviderCommand(
     ProviderTypeEnum ProviderType,
-    Guid? OrganizationId)
+    Guid? OrganizationId,
+    PayoutAccountInput PayoutAccount,
+    PayoutFrequencyEnum PayoutFrequency)
     : IRequestResult<CreateParkingProviderCommand, Guid>;
 
 public sealed class CreateParkingProviderCommandHandler(IApplicationDbContext context, ICurrentUserService currentUser)
@@ -26,8 +33,15 @@ public sealed class CreateParkingProviderCommandHandler(IApplicationDbContext co
         var provider = new ParkingProvider
         {
             ProviderType = providerType,
+            PayoutFrequency = request.PayoutFrequency,
             CreatedAtUtc = DateTimeOffset.UtcNow
         };
+
+        provider.SetPayoutAccount(
+            request.PayoutAccount.BankName,
+            request.PayoutAccount.BranchName,
+            request.PayoutAccount.AccountName,
+            PayoutAccountInputValidator.Normalize(request.PayoutAccount.AccountNumber));
 
         if (providerType == ProviderTypeEnum.Individual)
         {

@@ -1,4 +1,3 @@
-using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 using ParkingApp.Application.Bookings.Queries.Shared;
 using ParkingApp.Application.Common;
@@ -18,31 +17,6 @@ public sealed record GetMyBookingsQuery(
     int Page = 1,
     int PageSize = 20)
     : IRequestResult<GetMyBookingsQuery, GetMyBookingsResponse>;
-
-public sealed record GetMyBookingsResponse(
-    IReadOnlyList<RiderBookingItemResponse> Bookings,
-    int Page,
-    int PageSize,
-    int TotalCount,
-    bool HasMore);
-
-public sealed class GetMyBookingsQueryValidator : AbstractValidator<GetMyBookingsQuery>
-{
-    public const int MaxPageSize = 50;
-
-    public GetMyBookingsQueryValidator()
-    {
-        RuleFor(x => x.Scope)
-            .IsInEnum()
-            .When(x => x.Scope.HasValue);
-
-        RuleFor(x => x.Page)
-            .GreaterThanOrEqualTo(1);
-
-        RuleFor(x => x.PageSize)
-            .InclusiveBetween(1, MaxPageSize);
-    }
-}
 
 public sealed class GetMyBookingsQueryHandler(
     IApplicationDbContext context,

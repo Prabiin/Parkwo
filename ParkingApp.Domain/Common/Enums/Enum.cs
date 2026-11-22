@@ -122,6 +122,47 @@ public enum BookingStatusEnum
     Refunded = 7
 }
 
+/// <summary>How often a parking provider may withdraw their earnings. Chosen at registration.</summary>
+public enum PayoutFrequencyEnum
+{
+    [Description("Weekly")]
+    Weekly = 1,
+    [Description("Monthly")]
+    Monthly = 2
+}
+
+/// <summary>
+/// The life of an owner's withdrawal request.
+/// <code>
+/// Requested ─► Approved ─► Processing ─► SentToBank ─► Paid
+///    │  │          (BO)        (job)        (job)        (BO / bank)
+///    │  └► Rejected (BO)                       └────────► Failed (BO / job)
+///    └► Cancelled (owner, only while Requested)
+/// </code>
+/// Rejected, Cancelled and Failed release the earnings back to the owner's
+/// balance; Paid is final. Requested, Approved, Processing and SentToBank are
+/// "open" — a provider can have only one open request at a time.
+/// </summary>
+public enum WithdrawalStatusEnum
+{
+    [Description("Requested")]
+    Requested = 1,
+    [Description("Approved")]
+    Approved = 2,
+    [Description("Rejected")]
+    Rejected = 3,
+    [Description("Processing")]
+    Processing = 4,
+    [Description("Sent to bank")]
+    SentToBank = 5,
+    [Description("Paid")]
+    Paid = 6,
+    [Description("Failed")]
+    Failed = 7,
+    [Description("Cancelled")]
+    Cancelled = 8
+}
+
 /// <summary>Which slice of the rider's bookings GET /bookings returns. Omit for all.</summary>
 public enum BookingListScopeEnum
 {

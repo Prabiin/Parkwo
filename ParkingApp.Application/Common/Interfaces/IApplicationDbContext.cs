@@ -29,6 +29,7 @@ public interface IApplicationDbContext
     DbSet<Payment> Payments { get; }
     DbSet<OverstayPayment> OverstayPayments { get; }
     DbSet<SavedParking> SavedParkings { get; }
+    DbSet<WithdrawalRequest> WithdrawalRequests { get; }
 
     // BackOffice RBAC
     DbSet<BackOfficeMenu> BackOfficeMenus { get; }

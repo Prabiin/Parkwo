@@ -1,4 +1,3 @@
-using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 using ParkingApp.Application.Common;
 using ParkingApp.Application.Common.Cqrs;
@@ -15,17 +14,6 @@ namespace ParkingApp.Application.SavedParkings.Commands.Save;
 /// </summary>
 public sealed record SaveParkingCommand(Guid? FacilityId, Guid? FreeParkingId)
     : IRequestResult<SaveParkingCommand, Guid>;
-
-public sealed class SaveParkingCommandValidator : AbstractValidator<SaveParkingCommand>
-{
-    public SaveParkingCommandValidator()
-    {
-        RuleFor(x => x)
-            .Must(x => x.FacilityId.HasValue ^ x.FreeParkingId.HasValue)
-            .WithMessage("Send exactly one of facilityId or freeParkingId.")
-            .OverridePropertyName("Target");
-    }
-}
 
 public sealed class SaveParkingCommandHandler(IApplicationDbContext context, ICurrentUserService currentUser)
     : IRequestResultHandler<SaveParkingCommand, Guid>

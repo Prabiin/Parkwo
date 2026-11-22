@@ -1,0 +1,16 @@
+# Parkwo background jobs (birthday emails today; more later).
+# Runs as its own container next to the API, with the same environment
+# variables (ConnectionStrings__DefaultConnection, Jwt__*, Minio__*, Email__*).
+# It serves no HTTP traffic, so it exposes no port.
+
+# ---------- Build ----------
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+WORKDIR /src
+COPY . .
+RUN dotnet publish ParkingApp.Job/ParkingApp.Job.csproj -c Release -o /app/publish /p:UseAppHost=false
+
+# ---------- Runtime ----------
+FROM mcr.microsoft.com/dotnet/runtime:10.0 AS final
+WORKDIR /app
+COPY --from=build /app/publish .
+ENTRYPOINT ["dotnet", "ParkingApp.Job.dll"]

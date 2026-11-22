@@ -27,6 +27,11 @@ public static class DependencyInjection
 {
     public static void AddInfrastructure(this IServiceCollection services, IConfiguration configuration, IHostEnvironment environment)
     {
+        // Secrets never live in appsettings*.json. Fail at boot, naming the
+        // missing key in both spellings, instead of at the first request with
+        // an unhelpful null-reference.
+        RequireSecrets(configuration);
+
         // Database
         services.AddDbContext<ApplicationDbContext>(options =>
         {
@@ -132,6 +137,14 @@ public static class DependencyInjection
 
         services.Configure<NearbySettings>(configuration.GetSection(NearbySettings.SectionName));
         services.AddSingleton(nearbySettings);
+
+        // Owner withdrawals: holding days, minimum withdrawal, transfer fee.
+        // Optional section with defaults; override with Payouts__*.
+        services.Configure<PayoutSettings>(configuration.GetSection(PayoutSettings.SectionName));
+
+        // How approved withdrawals reach the bank. Manual for now: finance
+        // transfers in the bank portal and marks the request Paid in BackOffice.
+        services.AddScoped<IBankTransferGateway, ManualBankTransferGateway>();
 
         // Khalti ePayment v2 (parking checkout). Optional section: payments stay
         // unavailable until Khalti__SecretKey is set, so the server boots and
@@ -305,6 +318,38 @@ public static class DependencyInjection
         services.AddScoped<IBackOfficeAuditWriter, BackOfficeAuditWriter>();
         services.AddScoped<IFileStorage, MinioFileStorage>();
         services.AddScoped<IImageUrlResolver, MinioImageUrlResolver>();
+    }
+
+    /// <summary>
+    /// The secrets every process needs. Locally they come from user secrets
+    /// (README "Secrets"); on Render/AWS from environment variables.
+    /// </summary>
+    private static readonly string[] RequiredSecretKeys =
+    [
+        "ConnectionStrings:DefaultConnection",
+        "Jwt:Secret",
+        "Minio:Endpoint",
+        "Minio:AccessKey",
+        "Minio:SecretKey"
+    ];
+
+    private static void RequireSecrets(IConfiguration configuration)
+    {
+        var missing = RequiredSecretKeys
+            .Where(key => string.IsNullOrWhiteSpace(configuration[key]))
+            .ToList();
+
+        if (missing.Count > 0)
+        {
+            throw new InvalidOperationException(
+                "Missing required configuration: " +
+                string.Join(", ", missing.Select(k => $"{k} (env var {k.Replace(":", "__")})")) +
+                ". Secrets are not kept in appsettings.json: set them with 'dotnet user-secrets' locally " +
+                "(see README \"Secrets\") or as environment variables on the server.");
+        }
+
+        if (configuration["Jwt:Secret"]!.Length < 32)
+            throw new InvalidOperationException("Jwt:Secret (env var Jwt__Secret) must be at least 32 characters.");
     }
 
     /// <summary>

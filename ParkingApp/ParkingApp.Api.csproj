@@ -4,6 +4,8 @@
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <!-- Local secrets live outside the repo (dotnet user-secrets). Shared with ParkingApp.Job. -->
+    <UserSecretsId>parkwo-dev-secrets</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>

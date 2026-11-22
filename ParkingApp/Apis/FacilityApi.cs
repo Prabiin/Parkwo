@@ -10,6 +10,7 @@ using ParkingApp.Application.Facilities.Commands.Create;
 using ParkingApp.Application.Facilities.Commands.CreateReview;
 using ParkingApp.Application.Facilities.Commands.UpdateCapacity;
 using ParkingApp.Application.Facilities.Queries.GetFacilityAvailability;
+using ParkingApp.Application.Facilities.Queries.GetFacilityLiveStatus;
 using ParkingApp.Application.Facilities.Queries.GetNearbyFacilities;
 using ParkingApp.Application.Facilities.Queries.GetParkingFacilities;
 using ParkingApp.Application.Facilities.Queries.GetParkingFacilityById;
@@ -38,6 +39,9 @@ public class FacilityApi : EndpointGroupBase
             // Rider availability grid: the hourly slots a rider can tap through
             // on the booking screen, for a day or one exact window.
             .MapGet(GetFacilityAvailability, "{facilityId}/availability", "")
+            // Owner's live panel: occupied / reserved / on hold / available per
+            // vehicle type, plus revenue today, this month and all time.
+            .MapGet(GetFacilityLiveStatus, "{facilityId}/live-status", "")
             .MapPut(UpdateCapacity, "{facilityId}/capacity", "")
             .MapPost(UploadImages, "{facilityId}/images", "", disableAntiforgery: true)
             .MapPost(CreateReview, "{facilityId}/reviews", "")
@@ -54,6 +58,11 @@ public class FacilityApi : EndpointGroupBase
         CancellationToken cancellationToken)
         => await ExecuteQuery<GetParkingFacilitiesQuery, GetParkingFacilitiesResponse>(sender,
             new GetParkingFacilitiesQuery(), serviceProvider, cancellationToken);
+
+    private static async Task<IResult> GetFacilityLiveStatus(ISender sender, IServiceProvider serviceProvider,
+        Guid facilityId, CancellationToken cancellationToken)
+        => await ExecuteQuery<GetFacilityLiveStatusQuery, GetFacilityLiveStatusResponse>(sender,
+            new GetFacilityLiveStatusQuery(facilityId), serviceProvider, cancellationToken);
 
     private static async Task<IResult> GetFacilityById(ISender sender, IServiceProvider serviceProvider,
         Guid facilityId, CancellationToken cancellationToken)

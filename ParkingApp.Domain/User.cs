@@ -13,6 +13,12 @@ public class User : AuditableEntity
     public bool IsPhoneVerified { get; set; }
     public string? ProfileImageUrl { get; set; }
 
+    /// <summary>
+    /// The year the birthday email last went out. Lets the job re-run safely
+    /// (after a restart or a failed send) without greeting anyone twice.
+    /// </summary>
+    public int? LastBirthdayGreetingYear { get; set; }
+
     // Navigation properties
     public ICollection<RefreshToken> RefreshTokens { get; set; } = [];
     public ICollection<Vehicle> Vehicles { get; set; } = [];

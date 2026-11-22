@@ -19,6 +19,12 @@ public class ParkingProviderConfiguration : IEntityTypeConfiguration<ParkingProv
 
         builder.Property(x => x.OwnerOrganizationId);
 
+        builder.Property(x => x.PayoutBankName).HasMaxLength(100);
+        builder.Property(x => x.PayoutBranchName).HasMaxLength(100);
+        builder.Property(x => x.PayoutAccountName).HasMaxLength(150);
+        builder.Property(x => x.PayoutAccountNumber).HasMaxLength(30);
+        builder.Ignore(x => x.HasPayoutAccount);
+
         builder.Property(x => x.CreatedAtUtc)
             .IsRequired();
 

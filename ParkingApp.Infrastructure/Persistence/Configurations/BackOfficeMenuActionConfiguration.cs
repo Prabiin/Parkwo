@@ -71,6 +71,11 @@ public class BackOfficeMenuActionConfiguration : IEntityTypeConfiguration<BackOf
     private static readonly Guid ActionFreeParkingsEditId = new("c417853d-47f9-4a26-5b1e-d839ca04712d");
     private static readonly Guid ActionFreeParkingsDeleteId = new("d528964e-580a-4b37-6c2f-e94adb15823e");
 
+    // Withdrawals: List the queue, View one, Edit = approve / reject / mark paid / mark failed.
+    private static readonly Guid ActionWithdrawalsListId = new("d10f46f1-2710-484d-a01d-7ee225c1da6a");
+    private static readonly Guid ActionWithdrawalsViewId = new("985d26f7-3429-4044-9f23-8c2247dc5ffa");
+    private static readonly Guid ActionWithdrawalsEditId = new("b90e1adb-f38a-4302-9206-caff14fc11a4");
+
     private static readonly DateTimeOffset SeedTime = new(1970, 1, 1, 0, 0, 0, TimeSpan.Zero);
 
     public void Configure(EntityTypeBuilder<BackOfficeMenuAction> builder)
@@ -717,6 +722,42 @@ public class BackOfficeMenuActionConfiguration : IEntityTypeConfiguration<BackOf
                 MenuKey = "FreeParkings",
                 ActionKey = "Delete",
                 DisplayName = "Delete Free Parking",
+                IsActive = true,
+                CreatedAtUtc = SeedTime,
+                UpdatedAtUtc = null,
+                CreatedBy = null,
+                UpdatedBy = null
+            },
+            new BackOfficeMenuAction
+            {
+                Id = ActionWithdrawalsListId,
+                MenuKey = "Withdrawals",
+                ActionKey = "List",
+                DisplayName = "List Withdrawal Requests",
+                IsActive = true,
+                CreatedAtUtc = SeedTime,
+                UpdatedAtUtc = null,
+                CreatedBy = null,
+                UpdatedBy = null
+            },
+            new BackOfficeMenuAction
+            {
+                Id = ActionWithdrawalsViewId,
+                MenuKey = "Withdrawals",
+                ActionKey = "View",
+                DisplayName = "View Withdrawal Request",
+                IsActive = true,
+                CreatedAtUtc = SeedTime,
+                UpdatedAtUtc = null,
+                CreatedBy = null,
+                UpdatedBy = null
+            },
+            new BackOfficeMenuAction
+            {
+                Id = ActionWithdrawalsEditId,
+                MenuKey = "Withdrawals",
+                ActionKey = "Edit",
+                DisplayName = "Approve, Reject and Settle Withdrawals",
                 IsActive = true,
                 CreatedAtUtc = SeedTime,
                 UpdatedAtUtc = null,

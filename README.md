@@ -4,13 +4,28 @@ A peer-to-peer parking marketplace API where users find parking spaces and land 
 
 ## Change Log
 
+### 2026-11-22 (2) — Owner withdrawals, secrets out of appsettings
+
+- **Owner withdrawals** (full flow under [Owner withdrawals](#owner-withdrawals)). Registration now requires `payoutFrequency` (1 Weekly, 2 Monthly; existing providers default to Monthly). New owner routes under `/parking-providers/{providerId}`: `GET earnings`, `POST withdrawals`, `GET withdrawals`, `POST withdrawals/{id}/cancel`, `PUT payout-frequency`. New BackOffice routes: `GET /backoffice/withdrawals[?status=]`, `GET /backoffice/withdrawals/{id}`, `PUT …/approve`, `PUT …/reject`, `PUT …/mark-paid`, `PUT …/mark-failed`, and `PUT /backoffice/parking-providers/{id}/payout-account/verify`. New BackOffice menu **Withdrawals** (List / View / Edit), linked to SuperAdmin automatically at start-up.
+- **`ParkingApp.Job`** gains an hourly withdrawal job: Approved → Processing → bank → SentToBank (or Failed), then emails a receipt with the earnings breakdown for every Paid request.
+- **Secrets are no longer in any appsettings file.** See [Secrets](#secrets). The API and the job refuse to start, naming the missing key, when a required secret is absent. `docker-compose.yml` now reads its passwords and keys from `.env`.
+- Migration `AddWithdrawalRequestsAndPayoutFrequency`. Tests 391.
+
+### 2026-11-22 — Review eligibility, owner live panel, payout accounts, background jobs
+
+- **Who can review.** `POST /facilities/{id}/reviews` now refuses (403) the lot's individual owner and every member of its owning organization, and anyone without at least one stay there that was paid (completed payment) and closed at the exit gate (`Completed`). The one-review-per-rider rule is unchanged.
+- **`GET /facilities/{id}/live-status`** (owner or owning-org members only): per vehicle type `capacity`, `occupied` (parked now), `reserved` (paid, not arrived, window in the next hour), `onHold` (unpaid 5-minute holds) and `available` — the same next-hour window the rider map uses, so both see one number. Plus revenue for today, this month and all time: `grossNpr`, `platformFeeNpr`, `providerEarningsNpr`, `paidBookings`, counted from completed gateway payments only (bookings + overstay), bucketed by `paidAtUtc`.
+- **Payout account.** `POST /parking-providers` now requires `payoutAccount: { bankName, branchName?, accountName, accountNumber }` — all rider money lands in Parkwo's account and this is where the owner's share is sent. `PUT /parking-providers/{providerId}/payout-account` adds or changes it (individual owner / org Owner only). Any change of bank, name or number clears `PayoutAccountVerifiedAtUtc`, so payouts wait for BackOffice to re-verify rather than follow a hijacked login. Lists show the number masked (last 4 only). Providers registered earlier have no account until they add one.
+- **New project `ParkingApp.Job`** (background jobs, own process, `Dockerfile.job`). It reuses `AddInfrastructure`, so it needs the API's configuration keys (`ConnectionStrings`, `Jwt`, `Minio`, `Email`). First job: **birthday emails**, daily at `Jobs:BirthdayEmail:RunAt` (default 08:00 Kathmandu), catching up on start-up if that time has passed. `Users.LastBirthdayGreetingYear` makes re-runs safe; 29 Feb birthdays are greeted on 28 Feb in non-leap years. Needs a real `Email:Provider` to actually send; with none set it only logs.
+- Migration `AddReviewRulesPayoutAccountAndBirthdayGreeting` (payout columns on `ParkingProviders`, `LastBirthdayGreetingYear` on `Users`). Tests 380.
+
 ### 2026-11-21 — Rider app backing: booking list, active booking, saved places, simpler vehicles
 
 - **Vehicles no longer depend on licenses.** `POST /vehicles` needs only `vehicleType` (Two/Four wheeler) plus name, plate, brand, model and colour. `vehicleCategory` is optional (nullable column); if an older client still sends one it must agree with the type. The "verified license must cover this category" 409 is gone.
 - **App booking hold is 5 minutes** (`CreateBookingCommand.HoldMinutes`). Walk-in holds stay at 10.
 - **`GET /bookings`**: the rider's own bookings, `?scope=1` upcoming (soonest first) / `?scope=2` history (newest first) / omitted = all, with `page`/`pageSize` (max 50). Each item carries the effective status (a lapsed unpaid hold reads `Expired`), local times, entry/exit, `overstayDue` and `totalPaidNpr`.
 - **`GET /bookings/active`**: `current` (parked → paid and not ended → live unpaid hold) and `unsettledOverstay` (the debt that blocks new bookings), for the Home and Bookings cards.
-- **Saved places** (`SavedParkings` table): `GET /saved`, `POST /saved` `{ facilityId }` or `{ freeParkingId }` (idempotent), `DELETE /saved/{savedId}` or `DELETE /saved?facilityId=` / `?freeParkingId=` (idempotent). Paid lots and free parkings are both supported; a check constraint enforces exactly one target and a rider saves a place once.
+- **Saved places** (`SavedParkings` table): `GET /saved-parkings/list`, `POST /saved-parkings` `{ facilityId }` or `{ freeParkingId }` (idempotent: saving twice returns the same id), `DELETE /saved-parkings/{savedId}` (404 if it is not the rider's bookmark). Paid lots and free parkings are both supported; a check constraint enforces exactly one target and a rider saves a place once.
 - **Fix:** editing a BackOffice role (`PUT /backoffice/roles/{id}`) threw "LINQ expression could not be translated" while writing the audit entry — the permission lookup filtered on an in-memory entity collection. It now filters on a materialised id list.
 - Migration `AddSavedParkingsAndOptionalVehicleCategory`. Tests 373 (+18), including SQL-translation checks that build queries against the Npgsql provider without a database.
 
@@ -936,18 +951,65 @@ Services provisioned:
 - **Redis 7** -- `localhost:6379` (not yet wired)
 - **MinIO** -- `localhost:9000` (API), `localhost:9001` (Console) (not yet wired)
 
+## Secrets
+
+No password, key, token or connection string is ever kept in `appsettings*.json` — those files are committed. Every secret comes from outside the repo:
+
+| Where | Source |
+|---|---|
+| Local development | .NET **user secrets** (stored in your user profile, never in the repo). The API and `ParkingApp.Job` share one store (`UserSecretsId` `parkwo-dev-secrets`), so you set them once. |
+| docker-compose | `.env` (git-ignored; copy `.env.example`). Compose refuses to start when a required value is missing. |
+| Render / AWS | Environment variables, `Section__Key` (e.g. `Jwt__Secret`). On AWS, inject them from Secrets Manager / Parameter Store into the EC2 service environment. |
+
+**Required** (the API and the job refuse to start without them, naming the missing key): `ConnectionStrings:DefaultConnection`, `Jwt:Secret` (≥ 32 chars), `Minio:Endpoint`, `Minio:AccessKey`, `Minio:SecretKey`.
+**Optional** (the feature stays off until set): `Pass:SigningKey`, `Khalti:SecretKey` / `Khalti:PublicKey`, `Email:ApiKey`, `Email:UserName` / `Email:Password`.
+
+First-time local setup (PowerShell, from the repo root):
+
+```powershell
+Copy-Item secrets.template.json secrets.json   # secrets.json is git-ignored
+# edit secrets.json and fill in the values, then:
+Get-Content secrets.json | dotnet user-secrets set --project ParkingApp
+dotnet user-secrets list --project ParkingApp  # check
+Remove-Item secrets.json                        # optional: the values now live in user secrets
+```
+
+Rotate anything that was ever committed: earlier versions of `ParkingApp/appsettings.Development.json` contained a real database password, and it stays in git history.
+
 ## Running Locally
 
 ```bash
-# Start database
+# Start database (needs .env — copy .env.example)
 docker-compose up -d postgres
 
-# Apply migrations
+# Apply migrations (needs the user secrets above)
 dotnet ef database update --project ParkingApp.Infrastructure --startup-project ParkingApp
 
 # Run API
 dotnet run --project ParkingApp
+
+# Run background jobs (birthday emails, withdrawal processing)
+dotnet run --project ParkingApp.Job
 ```
+
+## Owner withdrawals
+
+Riders pay Parkwo's merchant account; owners withdraw their share on request.
+
+1. **Registration** — the owner picks `payoutFrequency` (Weekly or Monthly) and gives a payout bank account. BackOffice verifies the account (`PUT /backoffice/parking-providers/{id}/payout-account/verify`); any later change of account un-verifies it.
+2. **Revenue page** — `GET /parking-providers/{id}/earnings` returns the withdrawable balance (earnings up to the last closed week — Sunday to Saturday, Kathmandu — or calendar month, after `Payouts:HoldingDays`), its breakdown (booking revenue − platform fee + overstay), the transfer fee, the net payout, earnings still pending, and `canWithdraw` / `cannotWithdrawReason` for the button.
+3. **Withdraw button** — `POST /parking-providers/{id}/withdrawals` saves a `WithdrawalRequests` row (status **Requested**) for the whole withdrawable balance. The server computes the amount and snapshots the bank account. While a request is open the button is disabled (`canWithdraw: false`), and a unique index allows only one open request per provider. The owner can cancel while it is still Requested.
+4. **BackOffice review** — `GET /backoffice/withdrawals?status=1` is the queue. The detail view recomputes the window's earnings (`amountMatches`) and shows the full account. **Approve** needs a verified, unchanged account and a matching amount; otherwise **Reject** with a reason (earnings return to the owner's balance).
+5. **Hourly job** (`ParkingApp.Job`) — every **Approved** request → **Processing** → handed to the bank → **SentToBank**, or **Failed** if refused. Today the bank step is a manual queue (`ManualBankTransferGateway`): finance transfers in the bank portal.
+6. **Confirmation** — BackOffice marks **Paid** (with the bank reference) or **Failed**. The job emails the owner a receipt for every Paid request.
+
+```
+Requested ─► Approved ─► Processing ─► SentToBank ─► Paid
+   │  └► Rejected (BO)       (job)        (job)  └─► Failed
+   └► Cancelled (owner)
+```
+
+Settings (`Payouts:*`, defaults): `HoldingDays` 3, `MinimumWithdrawalNpr` 500, `TransferFeeNpr` 10 (deducted from the owner's earnings and shown on the receipt). Job: `Jobs:WithdrawalProcessing:IntervalMinutes` 60.
 
 ## Test Server (all-in-one: API + Postgres + MinIO)
 

@@ -6,5 +6,6 @@
   <Project Path="ParkingApp.Domain/ParkingApp.Domain.csproj" />
   <Project Path="ParkingApp.Infrastructure/ParkingApp.Infrastructure.csproj" />
   <Project Path="ParkingApp.Tests/ParkingApp.Tests.csproj" />
+  <Project Path="ParkingApp.Job/ParkingApp.Job.csproj" />
   <Project Path="ParkingApp/ParkingApp.Api.csproj" />
 </Solution>

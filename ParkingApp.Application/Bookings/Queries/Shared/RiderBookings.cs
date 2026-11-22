@@ -5,64 +5,6 @@ using ParkingApp.Domain.Common.Enums;
 
 namespace ParkingApp.Application.Bookings.Queries.Shared;
 
-/// <summary>
-/// One booking as the rider's Bookings tab, Home card and active-stay screen
-/// show it. <see cref="Status"/> is the effective status: an unpaid hold whose
-/// 5-minute window has lapsed reads as Expired even before anything has
-/// written that to the row.
-/// </summary>
-public sealed record RiderBookingItemResponse(
-    Guid BookingId,
-    BookingStatusEnum Status,
-    string StatusDescription,
-    Guid FacilityId,
-    string FacilityName,
-    string FacilityAddress,
-    Guid? VehicleId,
-    string? VehicleName,
-    string VehicleNumber,
-    VehicleTypeEnum VehicleType,
-    string VehicleTypeDescription,
-    DateTimeOffset StartsAtUtc,
-    DateTimeOffset EndsAtUtc,
-    string StartsAtLocal,
-    string EndsAtLocal,
-    DateTimeOffset? HoldExpiresAtUtc,
-    DateTimeOffset? EnteredAtUtc,
-    DateTimeOffset? ExitedAtUtc,
-    int? ActualStayMinutes,
-    decimal BookingAmountNpr,
-    decimal? OverstayAmountNpr,
-    bool OverstayDue,
-    decimal TotalPaidNpr);
-
-/// <summary>
-/// The columns a <see cref="RiderBookingItemResponse"/> is built from. A
-/// class (not an anonymous type) so the same SQL projection is shared by the
-/// list and the active-booking queries.
-/// </summary>
-public sealed class RiderBookingRow
-{
-    public Guid Id { get; init; }
-    public BookingStatusEnum Status { get; init; }
-    public Guid FacilityId { get; init; }
-    public string FacilityName { get; init; } = default!;
-    public string FacilityAddress { get; init; } = default!;
-    public Guid? VehicleId { get; init; }
-    public string? VehicleName { get; init; }
-    public string? VehicleNumber { get; init; }
-    public VehicleTypeEnum VehicleType { get; init; }
-    public DateTimeOffset StartsAtUtc { get; init; }
-    public DateTimeOffset EndsAtUtc { get; init; }
-    public DateTimeOffset HoldExpiresAtUtc { get; init; }
-    public DateTimeOffset? EnteredAtUtc { get; init; }
-    public DateTimeOffset? ExitedAtUtc { get; init; }
-    public int? ActualStayMinutes { get; init; }
-    public decimal TotalAmountNpr { get; init; }
-    public long? OverstayAmountPaisa { get; init; }
-    public bool OverstaySettled { get; init; }
-}
-
 public static class RiderBookings
 {
     /// <summary>Statuses whose prepaid charge was actually collected.</summary>

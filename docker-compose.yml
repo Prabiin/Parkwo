@@ -6,7 +6,7 @@ services:
     environment:
       POSTGRES_DB: parkingapp
       POSTGRES_USER: parkingapp_user
-      POSTGRES_PASSWORD: parkingapp_password
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env (copy .env.example)}
     ports:
       - "5432:5432"
     volumes:
@@ -32,8 +32,8 @@ services:
     restart: unless-stopped
     command: server /data --console-address ":9001"
     environment:
-      MINIO_ROOT_USER: admin
-      MINIO_ROOT_PASSWORD: admin12345
+      MINIO_ROOT_USER: ${MINIO_ACCESS_KEY:?Set MINIO_ACCESS_KEY in .env}
+      MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:?Set MINIO_SECRET_KEY in .env}
     ports:
       - "9000:9000"
       - "9001:9001"
@@ -76,16 +76,16 @@ services:
     environment:
       - ASPNETCORE_ENVIRONMENT=Development
       - ASPNETCORE_HTTP_PORTS=8080
-      - ConnectionStrings__DefaultConnection=Host=postgres;Port=5432;Database=parkingapp;Username=parkingapp_user;Password=parkingapp_password
-      - Jwt__Secret=ParkingApp-Test-Server-Secret-Key-At-Least-32-Chars-Long
+      - ConnectionStrings__DefaultConnection=Host=postgres;Port=5432;Database=parkingapp;Username=parkingapp_user;Password=${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      - Jwt__Secret=${JWT_SECRET:?Set JWT_SECRET in .env}
       - Jwt__Issuer=ParkingApp
       - Jwt__Audience=ParkingApp.Mobile
       - Jwt__AccessTokenExpirationMinutes=30
       - Jwt__RefreshTokenExpirationDays=30
       - Jwt__StaffRefreshTokenExpirationDays=1
       - Minio__Endpoint=minio:9000
-      - Minio__AccessKey=admin
-      - Minio__SecretKey=admin12345
+      - Minio__AccessKey=${MINIO_ACCESS_KEY:?Set MINIO_ACCESS_KEY in .env}
+      - Minio__SecretKey=${MINIO_SECRET_KEY:?Set MINIO_SECRET_KEY in .env}
       - Minio__Bucket=parkingapp
       - Minio__UseSsl=false
       - Minio__PublicBaseUrl=http://localhost:9000
@@ -148,6 +148,37 @@ services:
       - Elastic__Url=http://elasticsearch:9200
     ports:
       - "8080:8080"
+
+  # Background jobs (birthday emails, hourly withdrawal processing). Same
+  # database and secrets as the API; serves no HTTP traffic.
+  job:
+    build:
+      context: .
+      dockerfile: Dockerfile.job
+    container_name: parkingapp-job
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_started
+    environment:
+      - DOTNET_ENVIRONMENT=Development
+      - ConnectionStrings__DefaultConnection=Host=postgres;Port=5432;Database=parkingapp;Username=parkingapp_user;Password=${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      - Jwt__Secret=${JWT_SECRET:?Set JWT_SECRET in .env}
+      - Minio__Endpoint=minio:9000
+      - Minio__AccessKey=${MINIO_ACCESS_KEY:?Set MINIO_ACCESS_KEY in .env}
+      - Minio__SecretKey=${MINIO_SECRET_KEY:?Set MINIO_SECRET_KEY in .env}
+      - Minio__UseSsl=false
+      - Minio__PublicBaseUrl=http://localhost:9000
+      - Email__Provider=${EMAIL_PROVIDER:-}
+      - Email__ApiKey=${RESEND_API_KEY:-}
+      - Email__Host=${SMTP_HOST:-}
+      - Email__UserName=${SMTP_USERNAME:-}
+      - Email__Password=${SMTP_PASSWORD:-}
+      - Email__From=${EMAIL_FROM:-}
+      - Payouts__HoldingDays=${PAYOUT_HOLDING_DAYS:-3}
+      - Payouts__MinimumWithdrawalNpr=${PAYOUT_MINIMUM_NPR:-500}
+      - Payouts__TransferFeeNpr=${PAYOUT_TRANSFER_FEE_NPR:-10}
+      - Jobs__WithdrawalProcessing__IntervalMinutes=${WITHDRAWAL_JOB_INTERVAL_MINUTES:-60}
 
 volumes:
   postgres_data:

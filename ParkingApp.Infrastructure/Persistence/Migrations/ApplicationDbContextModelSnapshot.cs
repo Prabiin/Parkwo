@@ -247,6 +247,16 @@ namespace ParkingApp.Infrastructure.Persistence.Migrations
                             Route = "/riders/riders",
                             SortOrder = 2,
                             Title = "Riders"
+                        },
+                        new
+                        {
+                            Id = new Guid("12378130-695c-41ed-a7fd-21a29159b96b"),
+                            CreatedAtUtc = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Icon = "payments",
+                            Key = "Withdrawals",
+                            Route = "/withdrawals",
+                            SortOrder = 7,
+                            Title = "Withdrawals"
                         });
                 });
 
@@ -754,6 +764,33 @@ namespace ParkingApp.Infrastructure.Persistence.Migrations
                             DisplayName = "Delete Free Parking",
                             IsActive = true,
                             MenuKey = "FreeParkings"
+                        },
+                        new
+                        {
+                            Id = new Guid("d10f46f1-2710-484d-a01d-7ee225c1da6a"),
+                            ActionKey = "List",
+                            CreatedAtUtc = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DisplayName = "List Withdrawal Requests",
+                            IsActive = true,
+                            MenuKey = "Withdrawals"
+                        },
+                        new
+                        {
+                            Id = new Guid("985d26f7-3429-4044-9f23-8c2247dc5ffa"),
+                            ActionKey = "View",
+                            CreatedAtUtc = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DisplayName = "View Withdrawal Request",
+                            IsActive = true,
+                            MenuKey = "Withdrawals"
+                        },
+                        new
+                        {
+                            Id = new Guid("b90e1adb-f38a-4302-9206-caff14fc11a4"),
+                            ActionKey = "Edit",
+                            CreatedAtUtc = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DisplayName = "Approve, Reject and Settle Withdrawals",
+                            IsActive = true,
+                            MenuKey = "Withdrawals"
                         });
                 });
 
@@ -1703,6 +1740,31 @@ namespace ParkingApp.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("OwnerUserId")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("PayoutAccountName")
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<string>("PayoutAccountNumber")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<DateTimeOffset?>("PayoutAccountUpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("PayoutAccountVerifiedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("PayoutBankName")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("PayoutBranchName")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<int>("PayoutFrequency")
+                        .HasColumnType("integer");
+
                     b.Property<int>("ProviderType")
                         .HasColumnType("integer");
 
@@ -2060,6 +2122,9 @@ namespace ParkingApp.Infrastructure.Persistence.Migrations
                         .HasColumnType("boolean")
                         .HasDefaultValue(false);
 
+                    b.Property<int?>("LastBirthdayGreetingYear")
+                        .HasColumnType("integer");
+
                     b.Property<string>("PhoneNumber")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -2168,6 +2233,144 @@ namespace ParkingApp.Infrastructure.Persistence.Migrations
                     b.HasIndex("VehicleNumber");
 
                     b.ToTable("Vehicles", (string)null);
+                });
+
+            modelBuilder.Entity("ParkingApp.Domain.WithdrawalRequest", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("AccountName")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<string>("AccountNumber")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<string>("BankName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("BankReference")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<decimal>("BookingRevenueNpr")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)");
+
+                    b.Property<string>("BranchName")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<DateTimeOffset?>("CancelledAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("CompletedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CompletedByBackOfficeUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("EarningsFromUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<decimal>("EarningsNpr")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)");
+
+                    b.Property<DateTimeOffset>("EarningsUntilUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("FailureReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<decimal>("NetPayoutNpr")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)");
+
+                    b.Property<decimal>("OverstayRevenueNpr")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)");
+
+                    b.Property<int>("PaidBookings")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("PlatformFeeNpr")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)");
+
+                    b.Property<DateTimeOffset?>("ProcessingStartedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("ProviderId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("ReceiptSentAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset>("RequestedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("RequestedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ReviewNote")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateTimeOffset?>("ReviewedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("ReviewedByBackOfficeUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("SentToBankAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("TransferFeeNpr")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)");
+
+                    b.Property<DateTimeOffset?>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProviderId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_WithdrawalRequests_OneOpenPerProvider")
+                        .HasFilter("\"Status\" IN (1, 2, 4, 5)");
+
+                    b.HasIndex("ProviderId", "RequestedAtUtc");
+
+                    b.HasIndex("Status", "RequestedAtUtc");
+
+                    b.ToTable("WithdrawalRequests", (string)null);
                 });
 
             modelBuilder.Entity("ParkingApp.Domain.BackOffice.Menu.BackOfficeMenu", b =>
@@ -2489,6 +2692,17 @@ namespace ParkingApp.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("ParkingApp.Domain.WithdrawalRequest", b =>
+                {
+                    b.HasOne("ParkingApp.Domain.ParkingProvider", "Provider")
+                        .WithMany()
+                        .HasForeignKey("ProviderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Provider");
                 });
 
             modelBuilder.Entity("ParkingApp.Domain.BackOffice.Menu.BackOfficeMenu", b =>

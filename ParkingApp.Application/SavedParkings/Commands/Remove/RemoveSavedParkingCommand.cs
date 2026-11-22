@@ -1,4 +1,3 @@
-using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 using ParkingApp.Application.Common;
 using ParkingApp.Application.Common.Cqrs;
@@ -7,22 +6,11 @@ using ParkingApp.Application.Common.Interfaces;
 namespace ParkingApp.Application.SavedParkings.Commands.Remove;
 
 /// <summary>
-/// Removes a bookmark, addressed either by its own id (Saved tab) or by the
-/// place it points at (the bookmark toggle on a lot's detail screen). Removing
-/// something that is not saved succeeds, so the toggle is idempotent too.
+/// Removes one of the rider's bookmarks by its id. A bookmark that does not
+/// exist, or belongs to someone else, answers 404.
 /// </summary>
 public sealed record RemoveSavedParkingCommand(Guid SavedId)
     : IRequestResult<RemoveSavedParkingCommand, Unit>;
-
-public sealed class RemoveSavedParkingCommandValidator : AbstractValidator<RemoveSavedParkingCommand>
-{
-    public RemoveSavedParkingCommandValidator()
-    {
-        RuleFor(x => x.SavedId)
-            .NotEmpty()
-            .WithMessage("SavedId is required.");
-    }
-}
 
 public sealed class RemoveSavedParkingCommandHandler(IApplicationDbContext context, ICurrentUserService currentUser)
     : IRequestResultHandler<RemoveSavedParkingCommand, Unit>

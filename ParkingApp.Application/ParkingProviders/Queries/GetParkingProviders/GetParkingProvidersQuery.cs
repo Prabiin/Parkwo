@@ -33,17 +33,31 @@ public sealed class GetParkingProvidersQueryHandler(IApplicationDbContext contex
                 p.Id,
                 p.ProviderType,
                 p.OwnerUserId,
-                p.OwnerOrganizationId
+                p.OwnerOrganizationId,
+                p.PayoutBankName,
+                p.PayoutBranchName,
+                p.PayoutAccountName,
+                p.PayoutAccountNumber,
+                p.PayoutAccountVerifiedAtUtc
             })
             .ToListAsync(cancellationToken);
 
+        // The full account number never leaves the server on a list read.
         var items = providers
             .Select(p => new ParkingProviderItemResponse(
                 p.Id,
                 p.ProviderType,
                 p.ProviderType.ToDescription(),
                 p.OwnerUserId,
-                p.OwnerOrganizationId))
+                p.OwnerOrganizationId,
+                p.PayoutAccountNumber is null
+                    ? null
+                    : new PayoutAccountSummaryResponse(
+                        p.PayoutBankName!,
+                        p.PayoutBranchName,
+                        p.PayoutAccountName!,
+                        Domain.ParkingProvider.MaskAccountNumber(p.PayoutAccountNumber)!,
+                        p.PayoutAccountVerifiedAtUtc is not null)))
             .ToList();
 
         return Result<GetParkingProvidersResponse>.Success(
