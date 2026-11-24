@@ -76,6 +76,35 @@ public class BackOfficeMenuActionConfiguration : IEntityTypeConfiguration<BackOf
     private static readonly Guid ActionWithdrawalsViewId = new("985d26f7-3429-4044-9f23-8c2247dc5ffa");
     private static readonly Guid ActionWithdrawalsEditId = new("b90e1adb-f38a-4302-9206-caff14fc11a4");
 
+    // Insight, content and operations menus. Promotions, Complaints and
+    // Settings are placeholders until their pages are built.
+    private static readonly Guid ActionBookingsListId = new("43dacf58-58ea-44e8-bd0b-e09f484478ab");
+    private static readonly Guid ActionBookingsViewId = new("25827daa-23b5-4ce3-9cc6-ef84c33d7cc2");
+    private static readonly Guid ActionPaymentsListId = new("8e70e6ae-bb54-4351-893c-b23780c8ac2d");
+    private static readonly Guid ActionPaymentsViewId = new("1660d356-3c59-4249-a6cf-270e478a34f7");
+    private static readonly Guid ActionOverstayPaymentsListId = new("c4c23816-1721-4a05-bc18-ccb0f9acdc20");
+    private static readonly Guid ActionOverstayPaymentsViewId = new("dfe5fe54-3140-4605-b454-6494e994af39");
+    private static readonly Guid ActionReviewsListId = new("9072d4c0-f8f5-43ac-b664-283914678b82");
+    private static readonly Guid ActionReviewsViewId = new("9ca84c14-b0f2-4cdc-a567-442a0aeba904");
+    private static readonly Guid ActionReviewsDeleteId = new("6f3f676b-af11-426d-a6ec-d5fe267d3dc5");
+    private static readonly Guid ActionBannersListId = new("fcf563b5-6815-4e71-acf7-0f70411ad0f5");
+    private static readonly Guid ActionBannersViewId = new("a1e43e38-7f70-438c-ac38-9d00800d8900");
+    private static readonly Guid ActionBannersAddId = new("42d5b775-45f1-4298-baa5-106570b510f1");
+    private static readonly Guid ActionBannersEditId = new("30d52a2a-f0e2-4b84-b64d-9f44da9873c7");
+    private static readonly Guid ActionBannersDeleteId = new("ef3ed4b6-4588-411f-9314-b71803eb75d7");
+    private static readonly Guid ActionPromotionsListId = new("d9c9af75-5592-45c7-89b2-54f7d8bb3098");
+    private static readonly Guid ActionPromotionsViewId = new("5178f923-5042-4e7a-a329-a6cb2ec73c2b");
+    private static readonly Guid ActionPromotionsAddId = new("5e945215-c024-45b3-ab71-cf943085e807");
+    private static readonly Guid ActionPromotionsEditId = new("b53eab9d-d624-4879-8a6b-b61d6d981b87");
+    private static readonly Guid ActionPromotionsDeleteId = new("c57bce2d-299e-45bf-89e7-6c6773d669bc");
+    private static readonly Guid ActionComplaintsListId = new("09c66dca-48bd-46c7-a437-57b624d1b417");
+    private static readonly Guid ActionComplaintsViewId = new("938954cf-97e0-4fb4-851c-7360f3052b5f");
+    private static readonly Guid ActionComplaintsEditId = new("dec9000e-4046-4c85-b58e-b54302020b8f");
+    private static readonly Guid ActionAuditLogListId = new("eb04c909-2481-41cf-95d7-55625e8e07c9");
+    private static readonly Guid ActionAuditLogViewId = new("b8ea1b86-d2cc-4f7f-9128-a2330348b974");
+    private static readonly Guid ActionSettingsViewId = new("63e993c1-a36a-4ad9-a083-502417a38f2a");
+    private static readonly Guid ActionSettingsEditId = new("79cf45f4-97f7-4ce4-a97e-020bc299ad98");
+
     private static readonly DateTimeOffset SeedTime = new(1970, 1, 1, 0, 0, 0, TimeSpan.Zero);
 
     public void Configure(EntityTypeBuilder<BackOfficeMenuAction> builder)
@@ -763,6 +792,46 @@ public class BackOfficeMenuActionConfiguration : IEntityTypeConfiguration<BackOf
                 UpdatedAtUtc = null,
                 CreatedBy = null,
                 UpdatedBy = null
-            });
+            },
+            Seed(ActionBookingsListId, "Bookings", "List", "List Bookings"),
+            Seed(ActionBookingsViewId, "Bookings", "View", "View Booking"),
+            Seed(ActionPaymentsListId, "Payments", "List", "List Payments"),
+            Seed(ActionPaymentsViewId, "Payments", "View", "View Payment"),
+            Seed(ActionOverstayPaymentsListId, "OverstayPayments", "List", "List Overstay Payments"),
+            Seed(ActionOverstayPaymentsViewId, "OverstayPayments", "View", "View Overstay Payment"),
+            Seed(ActionReviewsListId, "Reviews", "List", "List Reviews"),
+            Seed(ActionReviewsViewId, "Reviews", "View", "View Review"),
+            Seed(ActionReviewsDeleteId, "Reviews", "Delete", "Delete Review"),
+            Seed(ActionBannersListId, "Banners", "List", "List Banners"),
+            Seed(ActionBannersViewId, "Banners", "View", "View Banner"),
+            Seed(ActionBannersAddId, "Banners", "Add", "Add Banner"),
+            Seed(ActionBannersEditId, "Banners", "Edit", "Edit Banner"),
+            Seed(ActionBannersDeleteId, "Banners", "Delete", "Delete Banner"),
+            Seed(ActionPromotionsListId, "Promotions", "List", "List Promotions"),
+            Seed(ActionPromotionsViewId, "Promotions", "View", "View Promotion"),
+            Seed(ActionPromotionsAddId, "Promotions", "Add", "Add Promotion"),
+            Seed(ActionPromotionsEditId, "Promotions", "Edit", "Edit Promotion"),
+            Seed(ActionPromotionsDeleteId, "Promotions", "Delete", "Delete Promotion"),
+            Seed(ActionComplaintsListId, "Complaints", "List", "List Complaints"),
+            Seed(ActionComplaintsViewId, "Complaints", "View", "View Complaint"),
+            Seed(ActionComplaintsEditId, "Complaints", "Edit", "Respond to and Resolve Complaints"),
+            Seed(ActionAuditLogListId, "AuditLog", "List", "List Audit Log"),
+            Seed(ActionAuditLogViewId, "AuditLog", "View", "View Audit Log Entry"),
+            Seed(ActionSettingsViewId, "Settings", "View", "View Settings"),
+            Seed(ActionSettingsEditId, "Settings", "Edit", "Edit Settings"));
     }
+
+    private static BackOfficeMenuAction Seed(Guid id, string menuKey, string actionKey, string displayName)
+        => new()
+        {
+            Id = id,
+            MenuKey = menuKey,
+            ActionKey = actionKey,
+            DisplayName = displayName,
+            IsActive = true,
+            CreatedAtUtc = SeedTime,
+            UpdatedAtUtc = null,
+            CreatedBy = null,
+            UpdatedBy = null
+        };
 }

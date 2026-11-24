@@ -37,6 +37,7 @@ public class ApplicationDbContext : DbContext, IApplicationDbContext
     public DbSet<OverstayPayment> OverstayPayments => Set<OverstayPayment>();
     public DbSet<SavedParking> SavedParkings => Set<SavedParking>();
     public DbSet<WithdrawalRequest> WithdrawalRequests => Set<WithdrawalRequest>();
+    public DbSet<Banner> Banners => Set<Banner>();
 
     // BackOffice RBAC
     public DbSet<BackOfficeMenu> BackOfficeMenus => Set<BackOfficeMenu>();

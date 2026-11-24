@@ -27,6 +27,20 @@ public class BackOfficeMenuConfiguration : IEntityTypeConfiguration<BackOfficeMe
     // Owner withdrawals (payout review queue)
     private static readonly Guid MenuWithdrawalsId = new("12378130-695c-41ed-a7fd-21a29159b96b");
 
+    // Insight, content and operations menus. Promotions, Complaints and
+    // Settings are placeholders: the menu and its permissions exist so roles
+    // can be prepared, but the pages behind them are not built yet.
+    private static readonly Guid MenuBookingsId = new("87b613b4-20c9-4d76-b134-94cf3b6eb3fa");
+    private static readonly Guid MenuTransactionsId = new("f35c0f34-4fea-49fd-9373-e1127118e69d");
+    private static readonly Guid MenuPaymentsId = new("991d76f7-0f2d-4438-ac77-76b04021551c");
+    private static readonly Guid MenuOverstayPaymentsId = new("54c5667f-eca2-46fc-a2de-4a8c9248418b");
+    private static readonly Guid MenuReviewsId = new("e17bd229-c70d-4523-b44d-abdd823ad505");
+    private static readonly Guid MenuBannersId = new("dd9d67da-3070-45c7-ab16-3624f27dd76b");
+    private static readonly Guid MenuPromotionsId = new("11154553-5ded-469a-bcb9-b8cfa8caf3fc");
+    private static readonly Guid MenuComplaintsId = new("cd69a848-e120-4145-97f5-82d2fb2735e7");
+    private static readonly Guid MenuAuditLogId = new("5534962f-7844-4782-9a99-ff28787aacd8");
+    private static readonly Guid MenuSettingsId = new("84e39e05-07bd-4c3e-8c84-c9fa3f80bb1a");
+
     private static readonly DateTimeOffset SeedTime = new(1970, 1, 1, 0, 0, 0, TimeSpan.Zero);
 
     public void Configure(EntityTypeBuilder<BackOfficeMenu> builder)
@@ -249,6 +263,33 @@ public class BackOfficeMenuConfiguration : IEntityTypeConfiguration<BackOfficeMe
                 UpdatedAtUtc = null,
                 CreatedBy = null,
                 UpdatedBy = null
-            });
+            },
+            Seed(MenuBookingsId, "Bookings", "Bookings", "/bookings", "calendar", 8),
+            Seed(MenuTransactionsId, "Transactions", "Transactions", null, "receipt", 9),
+            Seed(MenuPaymentsId, "Payments", "Payments", "/transactions/payments", "payments", 1, MenuTransactionsId),
+            Seed(MenuOverstayPaymentsId, "OverstayPayments", "Overstay Payments", "/transactions/overstay-payments", "timer", 2, MenuTransactionsId),
+            Seed(MenuReviewsId, "Reviews", "Reviews", "/reviews", "star", 10),
+            Seed(MenuBannersId, "Banners", "Banners", "/banners", "image", 11),
+            Seed(MenuPromotionsId, "Promotions", "Promotions", "/promotions", "tag", 12),
+            Seed(MenuComplaintsId, "Complaints", "Complaints", "/complaints", "flag", 13),
+            Seed(MenuAuditLogId, "AuditLog", "Audit Log", "/audit-log", "history", 14),
+            Seed(MenuSettingsId, "Settings", "Settings", "/settings", "settings", 15));
     }
+
+    private static BackOfficeMenu Seed(
+        Guid id, string key, string title, string? route, string icon, int sortOrder, Guid? parentMenuId = null)
+        => new()
+        {
+            Id = id,
+            Key = key,
+            Title = title,
+            Route = route,
+            Icon = icon,
+            SortOrder = sortOrder,
+            ParentMenuId = parentMenuId,
+            CreatedAtUtc = SeedTime,
+            UpdatedAtUtc = null,
+            CreatedBy = null,
+            UpdatedBy = null
+        };
 }

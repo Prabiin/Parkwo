@@ -257,6 +257,107 @@ namespace ParkingApp.Infrastructure.Persistence.Migrations
                             Route = "/withdrawals",
                             SortOrder = 7,
                             Title = "Withdrawals"
+                        },
+                        new
+                        {
+                            Id = new Guid("87b613b4-20c9-4d76-b134-94cf3b6eb3fa"),
+                            CreatedAtUtc = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Icon = "calendar",
+                            Key = "Bookings",
+                            Route = "/bookings",
+                            SortOrder = 8,
+                            Title = "Bookings"
+                        },
+                        new
+                        {
+                            Id = new Guid("f35c0f34-4fea-49fd-9373-e1127118e69d"),
+                            CreatedAtUtc = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Icon = "receipt",
+                            Key = "Transactions",
+                            SortOrder = 9,
+                            Title = "Transactions"
+                        },
+                        new
+                        {
+                            Id = new Guid("991d76f7-0f2d-4438-ac77-76b04021551c"),
+                            CreatedAtUtc = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Icon = "payments",
+                            Key = "Payments",
+                            ParentMenuId = new Guid("f35c0f34-4fea-49fd-9373-e1127118e69d"),
+                            Route = "/transactions/payments",
+                            SortOrder = 1,
+                            Title = "Payments"
+                        },
+                        new
+                        {
+                            Id = new Guid("54c5667f-eca2-46fc-a2de-4a8c9248418b"),
+                            CreatedAtUtc = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Icon = "timer",
+                            Key = "OverstayPayments",
+                            ParentMenuId = new Guid("f35c0f34-4fea-49fd-9373-e1127118e69d"),
+                            Route = "/transactions/overstay-payments",
+                            SortOrder = 2,
+                            Title = "Overstay Payments"
+                        },
+                        new
+                        {
+                            Id = new Guid("e17bd229-c70d-4523-b44d-abdd823ad505"),
+                            CreatedAtUtc = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Icon = "star",
+                            Key = "Reviews",
+                            Route = "/reviews",
+                            SortOrder = 10,
+                            Title = "Reviews"
+                        },
+                        new
+                        {
+                            Id = new Guid("dd9d67da-3070-45c7-ab16-3624f27dd76b"),
+                            CreatedAtUtc = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Icon = "image",
+                            Key = "Banners",
+                            Route = "/banners",
+                            SortOrder = 11,
+                            Title = "Banners"
+                        },
+                        new
+                        {
+                            Id = new Guid("11154553-5ded-469a-bcb9-b8cfa8caf3fc"),
+                            CreatedAtUtc = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Icon = "tag",
+                            Key = "Promotions",
+                            Route = "/promotions",
+                            SortOrder = 12,
+                            Title = "Promotions"
+                        },
+                        new
+                        {
+                            Id = new Guid("cd69a848-e120-4145-97f5-82d2fb2735e7"),
+                            CreatedAtUtc = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Icon = "flag",
+                            Key = "Complaints",
+                            Route = "/complaints",
+                            SortOrder = 13,
+                            Title = "Complaints"
+                        },
+                        new
+                        {
+                            Id = new Guid("5534962f-7844-4782-9a99-ff28787aacd8"),
+                            CreatedAtUtc = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Icon = "history",
+                            Key = "AuditLog",
+                            Route = "/audit-log",
+                            SortOrder = 14,
+                            Title = "Audit Log"
+                        },
+                        new
+                        {
+                            Id = new Guid("84e39e05-07bd-4c3e-8c84-c9fa3f80bb1a"),
+                            CreatedAtUtc = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Icon = "settings",
+                            Key = "Settings",
+                            Route = "/settings",
+                            SortOrder = 15,
+                            Title = "Settings"
                         });
                 });
 
@@ -791,6 +892,240 @@ namespace ParkingApp.Infrastructure.Persistence.Migrations
                             DisplayName = "Approve, Reject and Settle Withdrawals",
                             IsActive = true,
                             MenuKey = "Withdrawals"
+                        },
+                        new
+                        {
+                            Id = new Guid("43dacf58-58ea-44e8-bd0b-e09f484478ab"),
+                            ActionKey = "List",
+                            CreatedAtUtc = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DisplayName = "List Bookings",
+                            IsActive = true,
+                            MenuKey = "Bookings"
+                        },
+                        new
+                        {
+                            Id = new Guid("25827daa-23b5-4ce3-9cc6-ef84c33d7cc2"),
+                            ActionKey = "View",
+                            CreatedAtUtc = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DisplayName = "View Booking",
+                            IsActive = true,
+                            MenuKey = "Bookings"
+                        },
+                        new
+                        {
+                            Id = new Guid("8e70e6ae-bb54-4351-893c-b23780c8ac2d"),
+                            ActionKey = "List",
+                            CreatedAtUtc = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DisplayName = "List Payments",
+                            IsActive = true,
+                            MenuKey = "Payments"
+                        },
+                        new
+                        {
+                            Id = new Guid("1660d356-3c59-4249-a6cf-270e478a34f7"),
+                            ActionKey = "View",
+                            CreatedAtUtc = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DisplayName = "View Payment",
+                            IsActive = true,
+                            MenuKey = "Payments"
+                        },
+                        new
+                        {
+                            Id = new Guid("c4c23816-1721-4a05-bc18-ccb0f9acdc20"),
+                            ActionKey = "List",
+                            CreatedAtUtc = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DisplayName = "List Overstay Payments",
+                            IsActive = true,
+                            MenuKey = "OverstayPayments"
+                        },
+                        new
+                        {
+                            Id = new Guid("dfe5fe54-3140-4605-b454-6494e994af39"),
+                            ActionKey = "View",
+                            CreatedAtUtc = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DisplayName = "View Overstay Payment",
+                            IsActive = true,
+                            MenuKey = "OverstayPayments"
+                        },
+                        new
+                        {
+                            Id = new Guid("9072d4c0-f8f5-43ac-b664-283914678b82"),
+                            ActionKey = "List",
+                            CreatedAtUtc = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DisplayName = "List Reviews",
+                            IsActive = true,
+                            MenuKey = "Reviews"
+                        },
+                        new
+                        {
+                            Id = new Guid("9ca84c14-b0f2-4cdc-a567-442a0aeba904"),
+                            ActionKey = "View",
+                            CreatedAtUtc = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DisplayName = "View Review",
+                            IsActive = true,
+                            MenuKey = "Reviews"
+                        },
+                        new
+                        {
+                            Id = new Guid("6f3f676b-af11-426d-a6ec-d5fe267d3dc5"),
+                            ActionKey = "Delete",
+                            CreatedAtUtc = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DisplayName = "Delete Review",
+                            IsActive = true,
+                            MenuKey = "Reviews"
+                        },
+                        new
+                        {
+                            Id = new Guid("fcf563b5-6815-4e71-acf7-0f70411ad0f5"),
+                            ActionKey = "List",
+                            CreatedAtUtc = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DisplayName = "List Banners",
+                            IsActive = true,
+                            MenuKey = "Banners"
+                        },
+                        new
+                        {
+                            Id = new Guid("a1e43e38-7f70-438c-ac38-9d00800d8900"),
+                            ActionKey = "View",
+                            CreatedAtUtc = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DisplayName = "View Banner",
+                            IsActive = true,
+                            MenuKey = "Banners"
+                        },
+                        new
+                        {
+                            Id = new Guid("42d5b775-45f1-4298-baa5-106570b510f1"),
+                            ActionKey = "Add",
+                            CreatedAtUtc = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DisplayName = "Add Banner",
+                            IsActive = true,
+                            MenuKey = "Banners"
+                        },
+                        new
+                        {
+                            Id = new Guid("30d52a2a-f0e2-4b84-b64d-9f44da9873c7"),
+                            ActionKey = "Edit",
+                            CreatedAtUtc = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DisplayName = "Edit Banner",
+                            IsActive = true,
+                            MenuKey = "Banners"
+                        },
+                        new
+                        {
+                            Id = new Guid("ef3ed4b6-4588-411f-9314-b71803eb75d7"),
+                            ActionKey = "Delete",
+                            CreatedAtUtc = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DisplayName = "Delete Banner",
+                            IsActive = true,
+                            MenuKey = "Banners"
+                        },
+                        new
+                        {
+                            Id = new Guid("d9c9af75-5592-45c7-89b2-54f7d8bb3098"),
+                            ActionKey = "List",
+                            CreatedAtUtc = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DisplayName = "List Promotions",
+                            IsActive = true,
+                            MenuKey = "Promotions"
+                        },
+                        new
+                        {
+                            Id = new Guid("5178f923-5042-4e7a-a329-a6cb2ec73c2b"),
+                            ActionKey = "View",
+                            CreatedAtUtc = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DisplayName = "View Promotion",
+                            IsActive = true,
+                            MenuKey = "Promotions"
+                        },
+                        new
+                        {
+                            Id = new Guid("5e945215-c024-45b3-ab71-cf943085e807"),
+                            ActionKey = "Add",
+                            CreatedAtUtc = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DisplayName = "Add Promotion",
+                            IsActive = true,
+                            MenuKey = "Promotions"
+                        },
+                        new
+                        {
+                            Id = new Guid("b53eab9d-d624-4879-8a6b-b61d6d981b87"),
+                            ActionKey = "Edit",
+                            CreatedAtUtc = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DisplayName = "Edit Promotion",
+                            IsActive = true,
+                            MenuKey = "Promotions"
+                        },
+                        new
+                        {
+                            Id = new Guid("c57bce2d-299e-45bf-89e7-6c6773d669bc"),
+                            ActionKey = "Delete",
+                            CreatedAtUtc = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DisplayName = "Delete Promotion",
+                            IsActive = true,
+                            MenuKey = "Promotions"
+                        },
+                        new
+                        {
+                            Id = new Guid("09c66dca-48bd-46c7-a437-57b624d1b417"),
+                            ActionKey = "List",
+                            CreatedAtUtc = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DisplayName = "List Complaints",
+                            IsActive = true,
+                            MenuKey = "Complaints"
+                        },
+                        new
+                        {
+                            Id = new Guid("938954cf-97e0-4fb4-851c-7360f3052b5f"),
+                            ActionKey = "View",
+                            CreatedAtUtc = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DisplayName = "View Complaint",
+                            IsActive = true,
+                            MenuKey = "Complaints"
+                        },
+                        new
+                        {
+                            Id = new Guid("dec9000e-4046-4c85-b58e-b54302020b8f"),
+                            ActionKey = "Edit",
+                            CreatedAtUtc = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DisplayName = "Respond to and Resolve Complaints",
+                            IsActive = true,
+                            MenuKey = "Complaints"
+                        },
+                        new
+                        {
+                            Id = new Guid("eb04c909-2481-41cf-95d7-55625e8e07c9"),
+                            ActionKey = "List",
+                            CreatedAtUtc = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DisplayName = "List Audit Log",
+                            IsActive = true,
+                            MenuKey = "AuditLog"
+                        },
+                        new
+                        {
+                            Id = new Guid("b8ea1b86-d2cc-4f7f-9128-a2330348b974"),
+                            ActionKey = "View",
+                            CreatedAtUtc = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DisplayName = "View Audit Log Entry",
+                            IsActive = true,
+                            MenuKey = "AuditLog"
+                        },
+                        new
+                        {
+                            Id = new Guid("63e993c1-a36a-4ad9-a083-502417a38f2a"),
+                            ActionKey = "View",
+                            CreatedAtUtc = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DisplayName = "View Settings",
+                            IsActive = true,
+                            MenuKey = "Settings"
+                        },
+                        new
+                        {
+                            Id = new Guid("79cf45f4-97f7-4ce4-a97e-020bc299ad98"),
+                            ActionKey = "Edit",
+                            CreatedAtUtc = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DisplayName = "Edit Settings",
+                            IsActive = true,
+                            MenuKey = "Settings"
                         });
                 });
 
@@ -998,6 +1333,84 @@ namespace ParkingApp.Infrastructure.Persistence.Migrations
                             PasswordHash = "100000.EBESExQVFhcYGRobHB0eHw==.u3Fyc5ZjygvMHMkQlV122zvEFBsQzs5gNbr5qrTujjk=",
                             UserName = "SuperAdmin"
                         });
+                });
+
+            modelBuilder.Entity("ParkingApp.Domain.Banner", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("DeletedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateTimeOffset?>("EndsAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ImageContentType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("ImageFileName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<long>("ImageSizeInBytes")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("ImageUrl")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true);
+
+                    b.Property<bool>("IsDeleted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
+                    b.Property<string>("LinkUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset?>("StartsAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTimeOffset?>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IsActive", "IsDeleted", "SortOrder");
+
+                    b.ToTable("Banners", (string)null);
                 });
 
             modelBuilder.Entity("ParkingApp.Domain.Booking", b =>
