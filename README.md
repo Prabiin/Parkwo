@@ -1011,6 +1011,41 @@ Requested ─► Approved ─► Processing ─► SentToBank ─► Paid
 
 Settings (`Payouts:*`, defaults): `HoldingDays` 3, `MinimumWithdrawalNpr` 500, `TransferFeeNpr` 10 (deducted from the owner's earnings and shown on the receipt). Job: `Jobs:WithdrawalProcessing:IntervalMinutes` 60.
 
+## Push notifications
+
+Firebase Cloud Messaging, for the rider app (riders and owners) and the staff app.
+
+```
+API request (e.g. Khalti callback) ──► same SaveChanges ──► Bookings row + Notifications rows (Pending)
+                                                                       │
+ParkingApp.Job · NotificationDispatchJob (every 5 s) ◄─────────────────┘
+   claims Pending rows ─► looks up PushDevices ─► FCM ─► Sent / NoDevices / retry (max 3) ─► Failed
+   tokens FCM reports dead are deleted
+```
+
+- **Apps register their token.** After login and on every FCM token refresh: `POST /devices` (rider) or `POST /staff/devices` (staff) with `{ token, platform, deviceName }` (`platform` 1 Android, 2 iOS, 3 Web). On logout send `deviceToken` in the logout body (or call `POST /devices/unregister`).
+- **Inbox.** `GET /notifications?unreadOnly=&page=` (and `/staff/notifications`) returns the list plus `unreadCount`. `PUT /notifications/{id}/read`, `PUT /notifications/read-all`. Every push's data carries `type` (`NotificationTypeEnum`), `notificationId` and the ids to deep-link (`bookingId`, `facilityId`, `withdrawalId`, …).
+- **Why a queue, not a direct send.** The notification row is written in the same transaction as the change it announces, so a rolled-back booking never announces itself, a request never waits on Firebase, and a push that fails still shows in the inbox.
+
+| When | Rider | Gate staff (that facility) | Owner |
+|---|---|---|---|
+| Payment confirmed (Khalti callback) | Booking confirmed | **New booking** — vehicle, plate, window | |
+| Hold lapses unpaid | Booking expired | | |
+| 15 min before start (reminder job) | Starts soon | **Rider arriving** — name, plate, time | |
+| Entry scan | Checked in | | |
+| 10 min before end (reminder job) | Time almost up | | |
+| Exit scan | Checked out, or **Overstay charge due** | | |
+| Rider cancels a paid booking | | Booking cancelled | |
+| License reviewed | Verified / rejected + reason | | |
+| Organization / facility / capacity reviewed | | | Verified / rejected + reason |
+| Payout account verified; withdrawal approved / rejected / sent / paid / failed | | | ✓ |
+| New review on a facility | | | ✓ |
+| Birthday | ✓ | | |
+
+Walk-in riders have no account, so they get no push. Staff opening a walk-in are already at the gate.
+
+**Setup.** Firebase console → Project settings → Service accounts → *Generate new private key*. Keep the file out of the repo (it is gitignored) and give it to the **job** process: `Firebase:CredentialsPath` (compose: `FIREBASE_KEY_FILE` = host path, `FIREBASE_CREDENTIALS_PATH=/run/secrets/firebase.json`) or `Firebase:CredentialsJson` (the file's content). Without either, pushes are only logged. Settings: `Jobs:NotificationDispatch:IntervalSeconds` 5, `Jobs:BookingReminders:ArrivalLeadMinutes` 15, `EndingLeadMinutes` 10.
+
 ## Test Server (all-in-one: API + Postgres + MinIO)
 
 ```bash

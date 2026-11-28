@@ -39,7 +39,7 @@ public class ProfileApi : EndpointGroupBase
 
     private static async Task<IResult> UploadPicture(IFormFile file,
         IApplicationDbContext context, ICurrentUserService currentUser, IFileStorage storage,
-        UploadSettings upload, CancellationToken cancellationToken)
+        IImageUrlResolver imageUrls, UploadSettings upload, CancellationToken cancellationToken)
     {
         var userId = currentUser.UserId;
         if (userId is null)
@@ -76,6 +76,6 @@ public class ProfileApi : EndpointGroupBase
             }
         }
 
-        return Results.Ok(new { ProfileImageUrl = user.ProfileImageUrl });
+        return Results.Ok(new { ProfileImageUrl = imageUrls.Resolve(user.ProfileImageUrl) });
     }
 }

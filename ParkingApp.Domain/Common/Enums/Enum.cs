@@ -240,3 +240,86 @@ public enum PaymentStatusEnum
     [Description("Refunded")]
     Refunded = 6
 }
+/// <summary>The OS a push token was issued for. FCM needs no distinction, but it helps support and analytics.</summary>
+public enum DevicePlatformEnum
+{
+    [Description("Android")]
+    Android = 1,
+    [Description("iOS")]
+    Ios = 2,
+    [Description("Web")]
+    Web = 3
+}
+
+/// <summary>
+/// What a notification is about. The app switches on this (sent as the
+/// <c>type</c> data field) to choose the screen a tap opens, so values are
+/// append-only: never renumber one the app may already know.
+/// </summary>
+public enum NotificationTypeEnum
+{
+    // Rider
+    [Description("Booking confirmed")]
+    BookingConfirmed = 1,
+    [Description("Booking expired")]
+    BookingExpired = 2,
+    [Description("Checked in")]
+    CheckedIn = 3,
+    [Description("Checked out")]
+    CheckedOut = 4,
+    [Description("Overstay charge due")]
+    OverstayChargeDue = 5,
+    [Description("Booking starting soon")]
+    BookingStartingSoon = 6,
+    [Description("Booking ending soon")]
+    BookingEndingSoon = 7,
+    [Description("License reviewed")]
+    LicenseReviewed = 8,
+    [Description("Birthday greeting")]
+    BirthdayGreeting = 9,
+
+    // Gate staff
+    [Description("New booking")]
+    StaffNewBooking = 20,
+    [Description("Booking cancelled")]
+    StaffBookingCancelled = 21,
+    [Description("Rider arriving")]
+    StaffRiderArriving = 22,
+
+    // Parking owner
+    [Description("Organization reviewed")]
+    OrganizationReviewed = 40,
+    [Description("Facility reviewed")]
+    FacilityReviewed = 41,
+    [Description("Capacity change reviewed")]
+    CapacityReviewed = 42,
+    [Description("Payout account verified")]
+    PayoutAccountVerified = 43,
+    [Description("Withdrawal approved")]
+    WithdrawalApproved = 44,
+    [Description("Withdrawal rejected")]
+    WithdrawalRejected = 45,
+    [Description("Withdrawal sent to bank")]
+    WithdrawalSentToBank = 46,
+    [Description("Withdrawal paid")]
+    WithdrawalPaid = 47,
+    [Description("Withdrawal failed")]
+    WithdrawalFailed = 48,
+    [Description("New review")]
+    NewReview = 49
+}
+
+/// <summary>Where a notification's push delivery stands. The inbox row exists whatever this says.</summary>
+public enum PushStatusEnum
+{
+    [Description("Pending")]
+    Pending = 1,
+    [Description("Sending")]
+    Sending = 2,
+    [Description("Sent")]
+    Sent = 3,
+    [Description("No registered device")]
+    NoDevices = 4,
+    [Description("Failed")]
+    Failed = 5
+}

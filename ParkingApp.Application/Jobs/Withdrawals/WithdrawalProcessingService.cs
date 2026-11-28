@@ -1,3 +1,4 @@
+using ParkingApp.Application.Notifications;
 using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -23,6 +24,7 @@ public sealed class WithdrawalProcessingService(
     IApplicationDbContext context,
     IBankTransferGateway bank,
     IEmailSender emailSender,
+    INotificationWriter notifications,
     ILogger<WithdrawalProcessingService> logger)
 {
     public async Task<(int Sent, int Failed, int Receipts)> RunAsync(CancellationToken cancellationToken = default)
@@ -89,11 +91,15 @@ public sealed class WithdrawalProcessingService(
             if (result.Accepted)
             {
                 withdrawal.MarkSentToBank(result.Reference ?? $"REF-{withdrawal.Id:N}", DateTimeOffset.UtcNow);
+                await notifications.ToProviderOwnerAsync(withdrawal.ProviderId,
+                    NotificationMessages.WithdrawalSentToBank(withdrawal), cancellationToken);
                 sent++;
             }
             else
             {
                 withdrawal.MarkFailed(null, result.Error ?? "The bank refused the transfer.", DateTimeOffset.UtcNow);
+                await notifications.ToProviderOwnerAsync(withdrawal.ProviderId,
+                    NotificationMessages.WithdrawalFailed(withdrawal, result.Error ?? "The bank refused the transfer."), cancellationToken);
                 failed++;
             }
 

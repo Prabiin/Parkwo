@@ -391,6 +391,19 @@ public class Booking : AuditableEntity
         UpdatedAtUtc = DateTimeOffset.UtcNow;
     }
 
+    /// <summary>
+    /// When the "starting soon" reminder (rider) and "arriving" alert (gate
+    /// staff) went out, and when the "ending soon" reminder went out. Stamped by
+    /// the reminder job so each is sent once, however often the job runs.
+    /// </summary>
+    public DateTimeOffset? StartReminderSentAtUtc { get; private set; }
+
+    public DateTimeOffset? EndReminderSentAtUtc { get; private set; }
+
+    public void MarkStartReminderSent(DateTimeOffset nowUtc) => StartReminderSentAtUtc = nowUtc;
+
+    public void MarkEndReminderSent(DateTimeOffset nowUtc) => EndReminderSentAtUtc = nowUtc;
+
     public void MarkRefunded()
     {
         Status = BookingStatusEnum.Refunded;

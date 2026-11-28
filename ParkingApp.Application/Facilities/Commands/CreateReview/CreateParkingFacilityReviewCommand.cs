@@ -1,3 +1,4 @@
+using ParkingApp.Application.Notifications;
 using Microsoft.EntityFrameworkCore;
 using ParkingApp.Application.Common;
 using ParkingApp.Application.Common.Cqrs;
@@ -13,7 +14,10 @@ public sealed record CreateParkingFacilityReviewCommand(
     string? Comment)
     : IRequestResult<CreateParkingFacilityReviewCommand, Guid>;
 
-public sealed class CreateParkingFacilityReviewCommandHandler(IApplicationDbContext context, ICurrentUserService currentUser)
+public sealed class CreateParkingFacilityReviewCommandHandler(
+    IApplicationDbContext context,
+    ICurrentUserService currentUser,
+    INotificationWriter notifications)
     : IRequestResultHandler<CreateParkingFacilityReviewCommand, Guid>
 {
     public async Task<Result<Guid>> Handle(CreateParkingFacilityReviewCommand request, CancellationToken cancellationToken = default)
@@ -86,6 +90,8 @@ public sealed class CreateParkingFacilityReviewCommandHandler(IApplicationDbCont
         facility.RatingCount = newCount;
 
         context.ParkingFacilityReviews.Add(review);
+        await notifications.ToProviderOwnerAsync(facility.ProviderId,
+            NotificationMessages.NewReview(facility, request.Rating), cancellationToken);
         await context.SaveChangesAsync(cancellationToken);
 
         return Result<Guid>.Success(review.Id);

@@ -31,6 +31,8 @@ public interface IApplicationDbContext
     DbSet<SavedParking> SavedParkings { get; }
     DbSet<WithdrawalRequest> WithdrawalRequests { get; }
     DbSet<Banner> Banners { get; }
+    DbSet<PushDevice> PushDevices { get; }
+    DbSet<Notification> Notifications { get; }
 
     // BackOffice RBAC
     DbSet<BackOfficeMenu> BackOfficeMenus { get; }

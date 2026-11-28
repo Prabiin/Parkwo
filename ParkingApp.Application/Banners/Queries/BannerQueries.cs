@@ -30,7 +30,7 @@ public sealed record GetBannersResponse(IReadOnlyList<BannerResponse> Banners);
 public sealed record GetBannersQuery(bool? IsActive)
     : IRequestResult<GetBannersQuery, GetBannersResponse>;
 
-public sealed class GetBannersQueryHandler(IApplicationDbContext context)
+public sealed class GetBannersQueryHandler(IApplicationDbContext context, IImageUrlResolver imageUrls)
     : IRequestResultHandler<GetBannersQuery, GetBannersResponse>
 {
     public async Task<Result<GetBannersResponse>> Handle(GetBannersQuery request, CancellationToken cancellationToken = default)
@@ -47,7 +47,7 @@ public sealed class GetBannersQueryHandler(IApplicationDbContext context)
 
         var now = DateTimeOffset.UtcNow;
         var items = banners.Select(b => new BannerResponse(
-                b.Id, b.Title, b.Description, b.LinkUrl, b.ImageUrl, b.SortOrder, b.IsActive,
+                b.Id, b.Title, b.Description, b.LinkUrl, imageUrls.Resolve(b.ImageUrl)!, b.SortOrder, b.IsActive,
                 b.StartsAtUtc, b.EndsAtUtc, b.IsLiveAt(now), b.CreatedAtUtc, b.UpdatedAtUtc))
             .ToList();
 
@@ -59,7 +59,7 @@ public sealed class GetBannersQueryHandler(IApplicationDbContext context)
 public sealed record GetBannerByIdQuery(Guid BannerId)
     : IRequestResult<GetBannerByIdQuery, BannerResponse>;
 
-public sealed class GetBannerByIdQueryHandler(IApplicationDbContext context)
+public sealed class GetBannerByIdQueryHandler(IApplicationDbContext context, IImageUrlResolver imageUrls)
     : IRequestResultHandler<GetBannerByIdQuery, BannerResponse>
 {
     public async Task<Result<BannerResponse>> Handle(GetBannerByIdQuery request, CancellationToken cancellationToken = default)
@@ -71,7 +71,7 @@ public sealed class GetBannerByIdQueryHandler(IApplicationDbContext context)
             return Result<BannerResponse>.Failure("Banner not found.", 404);
 
         return Result<BannerResponse>.Success(new BannerResponse(
-            b.Id, b.Title, b.Description, b.LinkUrl, b.ImageUrl, b.SortOrder, b.IsActive,
+            b.Id, b.Title, b.Description, b.LinkUrl, imageUrls.Resolve(b.ImageUrl)!, b.SortOrder, b.IsActive,
             b.StartsAtUtc, b.EndsAtUtc, b.IsLiveAt(DateTimeOffset.UtcNow), b.CreatedAtUtc, b.UpdatedAtUtc));
     }
 }
@@ -93,7 +93,7 @@ public sealed record GetActiveBannersResponse(IReadOnlyList<ActiveBannerResponse
 public sealed record GetActiveBannersQuery
     : IRequestResult<GetActiveBannersQuery, GetActiveBannersResponse>;
 
-public sealed class GetActiveBannersQueryHandler(IApplicationDbContext context)
+public sealed class GetActiveBannersQueryHandler(IApplicationDbContext context, IImageUrlResolver imageUrls)
     : IRequestResultHandler<GetActiveBannersQuery, GetActiveBannersResponse>
 {
     public async Task<Result<GetActiveBannersResponse>> Handle(GetActiveBannersQuery request, CancellationToken cancellationToken = default)
@@ -109,6 +109,9 @@ public sealed class GetActiveBannersQueryHandler(IApplicationDbContext context)
             .ThenByDescending(b => b.CreatedAtUtc)
             .Select(b => new ActiveBannerResponse(b.Id, b.Title, b.Description, b.LinkUrl, b.ImageUrl))
             .ToListAsync(cancellationToken);
+
+        // Stored URLs carry the upload-time host; rewrite them for this caller.
+        items = items.Select(b => b with { ImageUrl = imageUrls.Resolve(b.ImageUrl)! }).ToList();
 
         return Result<GetActiveBannersResponse>.Success(new GetActiveBannersResponse(items));
     }

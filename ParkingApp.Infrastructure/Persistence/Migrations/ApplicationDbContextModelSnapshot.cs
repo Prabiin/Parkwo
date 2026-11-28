@@ -1444,6 +1444,9 @@ namespace ParkingApp.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset?>("DeletedAtUtc")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<DateTimeOffset?>("EndReminderSentAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<DateTimeOffset>("EndsAtUtc")
                         .HasColumnType("timestamp with time zone");
 
@@ -1502,6 +1505,9 @@ namespace ParkingApp.Infrastructure.Persistence.Migrations
                         .HasColumnType("numeric(12,2)");
 
                     b.Property<DateTimeOffset?>("SpaceReleasedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("StartReminderSentAtUtc")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<DateTimeOffset>("StartsAtUtc")
@@ -1753,6 +1759,80 @@ namespace ParkingApp.Infrastructure.Persistence.Migrations
                     b.HasIndex("FreeParkingFacilityId");
 
                     b.ToTable("FreeParkingFacilityImages", (string)null);
+                });
+
+            modelBuilder.Entity("ParkingApp.Domain.Notification", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("DataJson")
+                        .HasColumnType("jsonb");
+
+                    b.Property<DateTimeOffset?>("PushAttemptedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("PushAttempts")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid?>("PushClaimId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("PushError")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<int>("PushStatus")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset?>("ReadAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("StaffId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset?>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PushStatus", "CreatedAtUtc")
+                        .HasFilter("\"PushStatus\" IN (1, 2)");
+
+                    b.HasIndex("StaffId", "CreatedAtUtc");
+
+                    b.HasIndex("UserId", "CreatedAtUtc");
+
+                    b.ToTable("Notifications", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Notifications_OneRecipient", "(\"UserId\" IS NOT NULL AND \"StaffId\" IS NULL) OR (\"UserId\" IS NULL AND \"StaffId\" IS NOT NULL)");
+                        });
                 });
 
             modelBuilder.Entity("ParkingApp.Domain.Organization", b =>
@@ -2273,6 +2353,60 @@ namespace ParkingApp.Infrastructure.Persistence.Migrations
                     b.HasIndex("GatewayTransactionId");
 
                     b.ToTable("Payments", (string)null);
+                });
+
+            modelBuilder.Entity("ParkingApp.Domain.PushDevice", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("DeviceName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTimeOffset>("LastSeenAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Platform")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid?>("StaffId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Token")
+                        .IsRequired()
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)");
+
+                    b.Property<DateTimeOffset?>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("StaffId");
+
+                    b.HasIndex("Token")
+                        .IsUnique();
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("PushDevices", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_PushDevices_OneOwner", "(\"UserId\" IS NOT NULL AND \"StaffId\" IS NULL) OR (\"UserId\" IS NULL AND \"StaffId\" IS NOT NULL)");
+                        });
                 });
 
             modelBuilder.Entity("ParkingApp.Domain.RefreshToken", b =>
@@ -2928,6 +3062,19 @@ namespace ParkingApp.Infrastructure.Persistence.Migrations
                     b.Navigation("Facility");
                 });
 
+            modelBuilder.Entity("ParkingApp.Domain.Notification", b =>
+                {
+                    b.HasOne("ParkingApp.Domain.Staff", null)
+                        .WithMany()
+                        .HasForeignKey("StaffId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.HasOne("ParkingApp.Domain.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade);
+                });
+
             modelBuilder.Entity("ParkingApp.Domain.Organization", b =>
                 {
                     b.HasOne("ParkingApp.Domain.User", "OwnerUser")
@@ -3017,6 +3164,19 @@ namespace ParkingApp.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("Booking");
+                });
+
+            modelBuilder.Entity("ParkingApp.Domain.PushDevice", b =>
+                {
+                    b.HasOne("ParkingApp.Domain.Staff", null)
+                        .WithMany()
+                        .HasForeignKey("StaffId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.HasOne("ParkingApp.Domain.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade);
                 });
 
             modelBuilder.Entity("ParkingApp.Domain.RefreshToken", b =>

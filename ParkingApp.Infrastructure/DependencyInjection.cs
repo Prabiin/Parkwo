@@ -17,7 +17,9 @@ using ParkingApp.Application.Common.Interfaces;
 using ParkingApp.Application.Configuration;
 using ParkingApp.Infrastructure.Auth;
 using ParkingApp.Infrastructure.Cqrs;
+using ParkingApp.Application.Notifications;
 using ParkingApp.Infrastructure.Files;
+using ParkingApp.Infrastructure.Notifications;
 using ParkingApp.Infrastructure.Payments;
 using ParkingApp.Infrastructure.Persistence;
 
@@ -316,6 +318,18 @@ public static class DependencyInjection
 
         services.AddScoped<ICurrentUserService, CurrentUserService>();
         services.AddScoped<IBackOfficeAuditWriter, BackOfficeAuditWriter>();
+
+        // Notifications. Handlers queue rows through the writer (in their own
+        // save); the Job process delivers them. Firebase when a service-account
+        // key is configured, otherwise pushes are only logged.
+        services.AddScoped<INotificationWriter, NotificationWriter>();
+        var firebaseSettings = configuration.GetSection(FirebaseSettings.SectionName).Get<FirebaseSettings>()
+                               ?? new FirebaseSettings();
+        services.AddSingleton(firebaseSettings);
+        if (firebaseSettings.IsConfigured)
+            services.AddSingleton<IPushSender, FirebasePushSender>();
+        else
+            services.AddSingleton<IPushSender, ConsolePushSender>();
         services.AddScoped<IFileStorage, MinioFileStorage>();
         services.AddScoped<IImageUrlResolver, MinioImageUrlResolver>();
     }

@@ -107,7 +107,7 @@ public class FacilityApi : EndpointGroupBase
 
     private static async Task<IResult> UploadImages(Guid facilityId, IFormFileCollection files,
         IApplicationDbContext context, ICurrentUserService currentUser, IFileStorage storage,
-        UploadSettings upload, CancellationToken cancellationToken)
+        IImageUrlResolver imageUrls, UploadSettings upload, CancellationToken cancellationToken)
     {
         var userId = currentUser.UserId;
         if (userId is null)
@@ -165,7 +165,7 @@ public class FacilityApi : EndpointGroupBase
 
         var items = images
             .Select(i => new ParkingFacilityImageResponse(
-                i.Id, i.Url, i.FileName, i.ContentType, i.SizeInBytes, i.SortOrder))
+                i.Id, imageUrls.Resolve(i.Url)!, i.FileName, i.ContentType, i.SizeInBytes, i.SortOrder))
             .ToList();
 
         return Results.Ok(new { Images = items });

@@ -1,4 +1,6 @@
 using ParkingApp.Application.Jobs.Birthday;
+using ParkingApp.Application.Jobs.BookingReminders;
+using ParkingApp.Application.Jobs.Notifications;
 using ParkingApp.Application.Jobs.Withdrawals;
 using ParkingApp.Infrastructure;
 using ParkingApp.Job.Jobs;
@@ -23,6 +25,19 @@ builder.Services.AddScoped<WithdrawalProcessingService>();
 builder.Services.AddSingleton(builder.Configuration.GetSection(WithdrawalProcessingJobOptions.SectionName).Get<WithdrawalProcessingJobOptions>()
                               ?? new WithdrawalProcessingJobOptions());
 builder.Services.AddHostedService<WithdrawalProcessingJob>();
+
+// Push notifications: the API queues them (Notifications table); this sends
+// them through Firebase every Jobs:NotificationDispatch:IntervalSeconds (default 5).
+builder.Services.AddScoped<NotificationDispatchService>();
+builder.Services.AddSingleton(builder.Configuration.GetSection(NotificationDispatchJobOptions.SectionName).Get<NotificationDispatchJobOptions>()
+                              ?? new NotificationDispatchJobOptions());
+builder.Services.AddHostedService<NotificationDispatchJob>();
+
+// Booking reminders ("starts soon", "rider arriving", "time almost up"): every minute.
+builder.Services.AddScoped<BookingReminderService>();
+builder.Services.AddSingleton(builder.Configuration.GetSection(BookingReminderOptions.SectionName).Get<BookingReminderOptions>()
+                              ?? new BookingReminderOptions());
+builder.Services.AddHostedService<BookingReminderJob>();
 
 var host = builder.Build();
 host.Run();

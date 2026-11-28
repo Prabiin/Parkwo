@@ -1,3 +1,4 @@
+using ParkingApp.Application.Notifications;
 using Microsoft.EntityFrameworkCore;
 using ParkingApp.Application.BackOffice.Audit;
 using ParkingApp.Application.Common;
@@ -17,7 +18,8 @@ public sealed record RejectWithdrawalCommand(Guid WithdrawalId, string Reason)
 public sealed class RejectWithdrawalCommandHandler(
     IApplicationDbContext context,
     ICurrentUserService currentUser,
-    IBackOfficeAuditWriter auditWriter)
+    IBackOfficeAuditWriter auditWriter,
+    INotificationWriter notifications)
     : IRequestResultHandler<RejectWithdrawalCommand, Unit>
 {
     public async Task<Result<Unit>> Handle(RejectWithdrawalCommand request, CancellationToken cancellationToken = default)
@@ -36,6 +38,8 @@ public sealed class RejectWithdrawalCommandHandler(
             return Result<Unit>.Failure($"Only a requested withdrawal can be rejected; this one is {withdrawal.Status}.", 409);
 
         withdrawal.Reject(reviewerId.Value, request.Reason, DateTimeOffset.UtcNow);
+        await notifications.ToProviderOwnerAsync(withdrawal.ProviderId,
+            NotificationMessages.WithdrawalRejected(withdrawal, request.Reason), cancellationToken);
 
         await auditWriter.RecordAsync(
             "Reject", "WithdrawalRequest", withdrawal.Id,

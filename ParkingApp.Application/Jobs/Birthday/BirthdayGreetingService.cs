@@ -1,3 +1,4 @@
+using ParkingApp.Application.Notifications;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using ParkingApp.Application.Common.Interfaces;
@@ -13,6 +14,7 @@ namespace ParkingApp.Application.Jobs.Birthday;
 public sealed class BirthdayGreetingService(
     IApplicationDbContext context,
     IEmailSender emailSender,
+    INotificationWriter notifications,
     ILogger<BirthdayGreetingService> logger)
 {
     public async Task<int> RunAsync(DateOnly today, CancellationToken cancellationToken = default)
@@ -44,6 +46,7 @@ public sealed class BirthdayGreetingService(
                     cancellationToken);
 
                 user.LastBirthdayGreetingYear = today.Year;
+                notifications.ToUser(user.Id, NotificationMessages.BirthdayGreeting(user.FullName));
                 await context.SaveChangesAsync(cancellationToken);
                 sent++;
             }

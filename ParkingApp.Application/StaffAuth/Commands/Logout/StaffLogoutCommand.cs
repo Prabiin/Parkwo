@@ -6,7 +6,8 @@ using ParkingApp.Application.Common.Interfaces;
 namespace ParkingApp.Application.StaffAuth.Commands.Logout;
 
 /// <summary>Revokes the presented staff refresh token, ending the device's session.</summary>
-public sealed record StaffLogoutCommand(string RefreshToken)
+/// <param name="DeviceToken">Optional FCM token of this install, unregistered in the same call.</param>
+public sealed record StaffLogoutCommand(string RefreshToken, string? DeviceToken = null)
     : IRequestResult<StaffLogoutCommand, Unit>;
 
 public sealed class StaffLogoutCommandHandler(IApplicationDbContext context)
@@ -23,6 +24,14 @@ public sealed class StaffLogoutCommandHandler(IApplicationDbContext context)
         {
             token.Revoke("Logged out");
             await context.SaveChangesAsync(cancellationToken);
+        }
+
+        if (token is not null && !string.IsNullOrWhiteSpace(request.DeviceToken))
+        {
+            var deviceToken = request.DeviceToken.Trim();
+            await context.PushDevices
+                .Where(d => d.Token == deviceToken && d.StaffId == token.StaffId)
+                .ExecuteDeleteAsync(cancellationToken);
         }
 
         return Result<Unit>.Success(Unit.Value);

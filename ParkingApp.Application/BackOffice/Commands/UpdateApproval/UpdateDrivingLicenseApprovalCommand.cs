@@ -1,3 +1,4 @@
+using ParkingApp.Application.Notifications;
 using Microsoft.EntityFrameworkCore;
 using ParkingApp.Application.Common;
 using ParkingApp.Application.Common.Cqrs;
@@ -15,7 +16,8 @@ public sealed record UpdateDrivingLicenseApprovalCommand(
 
 public sealed class UpdateDrivingLicenseApprovalCommandHandler(
     IApplicationDbContext context,
-    ICurrentUserService currentUser)
+    ICurrentUserService currentUser,
+    INotificationWriter notifications)
     : IRequestResultHandler<UpdateDrivingLicenseApprovalCommand, Unit>
 {
     public async Task<Result<Unit>> Handle(
@@ -33,6 +35,9 @@ public sealed class UpdateDrivingLicenseApprovalCommandHandler(
                 $"Cannot move license from {license.ApprovalStatus.ToDescription()} to {request.ApprovalStatus.ToDescription()}.", 400);
 
         license.ApplyReview(request.ApprovalStatus, request.RejectionReason);
+
+        notifications.ToUser(license.UserId,
+            NotificationMessages.LicenseReviewed(license, request.ApprovalStatus, request.RejectionReason));
 
         await context.SaveChangesAsync(cancellationToken);
 

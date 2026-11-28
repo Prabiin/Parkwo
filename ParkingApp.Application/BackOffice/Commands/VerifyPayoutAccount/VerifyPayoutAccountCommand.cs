@@ -1,3 +1,4 @@
+using ParkingApp.Application.Notifications;
 using Microsoft.EntityFrameworkCore;
 using ParkingApp.Application.BackOffice.Audit;
 using ParkingApp.Application.Common;
@@ -16,7 +17,8 @@ public sealed record VerifyPayoutAccountCommand(Guid ProviderId)
 
 public sealed class VerifyPayoutAccountCommandHandler(
     IApplicationDbContext context,
-    IBackOfficeAuditWriter auditWriter)
+    IBackOfficeAuditWriter auditWriter,
+    INotificationWriter notifications)
     : IRequestResultHandler<VerifyPayoutAccountCommand, Unit>
 {
     public async Task<Result<Unit>> Handle(VerifyPayoutAccountCommand request, CancellationToken cancellationToken = default)
@@ -36,6 +38,9 @@ public sealed class VerifyPayoutAccountCommandHandler(
             "VerifyPayoutAccount", "ParkingProvider", provider.Id,
             $"Verified payout account at {provider.PayoutBankName} ending {provider.PayoutAccountNumber![^Math.Min(4, provider.PayoutAccountNumber.Length)..]}.",
             cancellationToken);
+
+        await notifications.ToProviderOwnerAsync(provider.Id,
+            NotificationMessages.PayoutAccountVerified(provider.Id), cancellationToken);
 
         await context.SaveChangesAsync(cancellationToken);
         return Result<Unit>.Success(Unit.Value);

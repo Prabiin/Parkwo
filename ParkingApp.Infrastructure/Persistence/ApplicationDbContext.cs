@@ -38,6 +38,8 @@ public class ApplicationDbContext : DbContext, IApplicationDbContext
     public DbSet<SavedParking> SavedParkings => Set<SavedParking>();
     public DbSet<WithdrawalRequest> WithdrawalRequests => Set<WithdrawalRequest>();
     public DbSet<Banner> Banners => Set<Banner>();
+    public DbSet<PushDevice> PushDevices => Set<PushDevice>();
+    public DbSet<Notification> Notifications => Set<Notification>();
 
     // BackOffice RBAC
     public DbSet<BackOfficeMenu> BackOfficeMenus => Set<BackOfficeMenu>();

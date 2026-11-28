@@ -179,6 +179,15 @@ services:
       - Payouts__MinimumWithdrawalNpr=${PAYOUT_MINIMUM_NPR:-500}
       - Payouts__TransferFeeNpr=${PAYOUT_TRANSFER_FEE_NPR:-10}
       - Jobs__WithdrawalProcessing__IntervalMinutes=${WITHDRAWAL_JOB_INTERVAL_MINUTES:-60}
+      # Push notifications. Mount the Firebase service-account key and point at
+      # it; leave empty and pushes are only logged.
+      - Firebase__CredentialsPath=${FIREBASE_CREDENTIALS_PATH:-}
+      - Jobs__NotificationDispatch__IntervalSeconds=${NOTIFICATION_DISPATCH_INTERVAL_SECONDS:-5}
+      - Jobs__BookingReminders__ArrivalLeadMinutes=${BOOKING_ARRIVAL_REMINDER_MINUTES:-15}
+      - Jobs__BookingReminders__EndingLeadMinutes=${BOOKING_ENDING_REMINDER_MINUTES:-10}
+    volumes:
+      # The key file lives outside the repo; FIREBASE_KEY_FILE is its host path.
+      - ${FIREBASE_KEY_FILE:-./firebase-key.placeholder.json}:/run/secrets/firebase.json:ro
 
 volumes:
   postgres_data:

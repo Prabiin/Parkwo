@@ -1,3 +1,4 @@
+using ParkingApp.Application.Notifications;
 using Microsoft.EntityFrameworkCore;
 using ParkingApp.Application.BackOffice.Audit;
 using ParkingApp.Application.Common;
@@ -18,7 +19,8 @@ public sealed record MarkWithdrawalPaidCommand(Guid WithdrawalId, string? BankRe
 public sealed class MarkWithdrawalPaidCommandHandler(
     IApplicationDbContext context,
     ICurrentUserService currentUser,
-    IBackOfficeAuditWriter auditWriter)
+    IBackOfficeAuditWriter auditWriter,
+    INotificationWriter notifications)
     : IRequestResultHandler<MarkWithdrawalPaidCommand, Unit>
 {
     public async Task<Result<Unit>> Handle(MarkWithdrawalPaidCommand request, CancellationToken cancellationToken = default)
@@ -37,6 +39,8 @@ public sealed class MarkWithdrawalPaidCommandHandler(
             return Result<Unit>.Failure($"Only a withdrawal sent to the bank can be marked paid; this one is {withdrawal.Status}.", 409);
 
         withdrawal.MarkPaid(userId.Value, request.BankReference, DateTimeOffset.UtcNow);
+        await notifications.ToProviderOwnerAsync(withdrawal.ProviderId,
+            NotificationMessages.WithdrawalPaid(withdrawal), cancellationToken);
 
         await auditWriter.RecordAsync(
             "MarkPaid", "WithdrawalRequest", withdrawal.Id,

@@ -1,3 +1,4 @@
+using ParkingApp.Application.Notifications;
 using Microsoft.EntityFrameworkCore;
 using ParkingApp.Application.Common;
 using ParkingApp.Application.Common.Cqrs;
@@ -18,7 +19,8 @@ public sealed record CancelBookingCommand(Guid BookingId)
 
 public sealed class CancelBookingCommandHandler(
     IApplicationDbContext context,
-    ICurrentUserService currentUser)
+    ICurrentUserService currentUser,
+    INotificationWriter notifications)
     : IRequestResultHandler<CancelBookingCommand, Unit>
 {
     public async Task<Result<Unit>> Handle(
@@ -41,7 +43,19 @@ public sealed class CancelBookingCommandHandler(
         if (!BookingTransitions.IsAllowed(booking.Status, BookingStatusEnum.Cancelled))
             return Result<Unit>.Failure($"A {booking.Status.ToDescription().ToLowerInvariant()} booking cannot be cancelled.", 409);
 
+        var wasConfirmed = booking.Status == BookingStatusEnum.Confirmed;
         booking.Cancel("Cancelled by rider");
+
+        // Staff were told about this booking when it was paid for; tell them it is
+        // off. An unpaid hold was never announced, so it goes quietly.
+        if (wasConfirmed)
+        {
+            var plate = booking.VehicleId is { } vehicleId
+                ? await context.Vehicles.Where(v => v.Id == vehicleId).Select(v => v.VehicleNumber).FirstOrDefaultAsync(cancellationToken)
+                : null;
+            await notifications.ToFacilityStaffAsync(booking.FacilityId,
+                NotificationMessages.StaffBookingCancelled(booking, plate), cancellationToken);
+        }
 
         // Abandoned payments die with the hold; there is nothing to refund.
         var payments = await context.Payments

@@ -1,3 +1,4 @@
+using ParkingApp.Application.Notifications;
 using Microsoft.EntityFrameworkCore;
 using ParkingApp.Application.Bookings.Queries.GetBookingById;
 using ParkingApp.Application.Common;
@@ -27,7 +28,8 @@ public sealed record ProcessPaymentCallbackCommand(
 
 public sealed class ProcessPaymentCallbackCommandHandler(
     IApplicationDbContext context,
-    IEnumerable<IPaymentGateway> gateways)
+    IEnumerable<IPaymentGateway> gateways,
+    INotificationWriter notifications)
     : IRequestResultHandler<ProcessPaymentCallbackCommand, ProcessPaymentCallbackResponse>
 {
     public async Task<Result<ProcessPaymentCallbackResponse>> Handle(
@@ -85,11 +87,13 @@ public sealed class ProcessPaymentCallbackCommandHandler(
             return Result<ProcessPaymentCallbackResponse>.Failure("Settled amount does not match the amount charged.", 409);
 
         var now = DateTimeOffset.UtcNow;
+        var statusBefore = booking.Status;
 
         switch (status.Status)
         {
             case PaymentStatusEnum.Completed:
-                PaymentCompletion.TryConfirm(booking, payment, status.TransactionId);
+                if (PaymentCompletion.TryConfirm(booking, payment, status.TransactionId))
+                    await AnnounceConfirmedAsync(booking, cancellationToken);
                 break;
 
             case PaymentStatusEnum.Cancelled:
@@ -117,11 +121,45 @@ public sealed class ProcessPaymentCallbackCommandHandler(
                 break;
         }
 
+        // The hold lapsed while the rider was away from the app: tell them why
+        // the space is gone. Cancelled at the gateway is the rider's own act.
+        if (booking.Status == BookingStatusEnum.Expired
+            && statusBefore != BookingStatusEnum.Expired
+            && booking.UserId is { } riderId)
+        {
+            var facilityName = await FacilityNameAsync(booking.FacilityId, cancellationToken);
+            notifications.ToUser(riderId, NotificationMessages.BookingExpired(booking, facilityName));
+        }
+
         await context.SaveChangesAsync(cancellationToken);
 
         return Result<ProcessPaymentCallbackResponse>.Success(
             Build(payment, booking, alreadySettled: false));
     }
+
+    /// <summary>
+    /// The rider gets their confirmation; the facility's gate staff learn a
+    /// space is now taken and which vehicle to expect.
+    /// </summary>
+    private async Task AnnounceConfirmedAsync(Booking booking, CancellationToken cancellationToken)
+    {
+        var facilityName = await FacilityNameAsync(booking.FacilityId, cancellationToken);
+
+        if (booking.UserId is { } riderId)
+            notifications.ToUser(riderId, NotificationMessages.BookingConfirmed(booking, facilityName));
+
+        var plate = booking.VehicleId is { } vehicleId
+            ? await context.Vehicles.Where(v => v.Id == vehicleId).Select(v => v.VehicleNumber).FirstOrDefaultAsync(cancellationToken)
+            : booking.WalkInPlateNumber;
+
+        await notifications.ToFacilityStaffAsync(booking.FacilityId,
+            NotificationMessages.StaffNewBooking(booking, plate), cancellationToken);
+    }
+
+    private Task<string> FacilityNameAsync(Guid facilityId, CancellationToken cancellationToken)
+        => context.ParkingFacilities.Where(f => f.Id == facilityId)
+            .Select(f => f.Name)
+            .FirstOrDefaultAsync(cancellationToken)!;
 
     private static ProcessPaymentCallbackResponse Build(
         Payment payment,

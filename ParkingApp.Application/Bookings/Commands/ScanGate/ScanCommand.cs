@@ -1,3 +1,4 @@
+using ParkingApp.Application.Notifications;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using ParkingApp.Application.Common;
@@ -58,7 +59,8 @@ public sealed class ScanGateCommandHandler(
     IApplicationDbContext context,
     ICurrentUserService currentUser,
     IOptions<PassSettings> passSettings,
-    ParkingPassService passes)
+    ParkingPassService passes,
+    INotificationWriter notifications)
     : IRequestResultHandler<ScanGateCommand, ScanGateResponse>
 {
     public async Task<Result<ScanGateResponse>> Handle(
@@ -101,6 +103,7 @@ public sealed class ScanGateCommandHandler(
 
         var booking = await context.Bookings
             .Include(b => b.Vehicle)
+            .Include(b => b.Facility)
             .FirstOrDefaultAsync(b => b.Id == claims.BookingId, cancellationToken);
 
         if (booking is null)
@@ -165,6 +168,13 @@ public sealed class ScanGateCommandHandler(
             if (charge is { } overstayCharge)
                 booking.RecordOverstayCharge(overstayCharge.BillableHours, overstayCharge.AmountPaisa);
 
+            // Saved with the exit itself. An overstay message doubles as the
+            // checkout notice, so the rider gets one push, not two.
+            if (booking.UserId is { } exitRiderId)
+                notifications.ToUser(exitRiderId, charge is not null
+                    ? NotificationMessages.OverstayChargeDue(booking, booking.Facility?.Name ?? "the parking")
+                    : NotificationMessages.CheckedOut(booking, booking.Facility?.Name ?? "the parking"));
+
             await context.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
 
@@ -204,6 +214,9 @@ public sealed class ScanGateCommandHandler(
         }
 
         booking.Activate(now, staffId.Value);
+
+        if (booking.UserId is { } entryRiderId)
+            notifications.ToUser(entryRiderId, NotificationMessages.CheckedIn(booking, booking.Facility?.Name ?? "the parking"));
 
         await context.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);

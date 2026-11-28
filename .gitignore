@@ -96,3 +96,8 @@ design/
 *.orig
 *.rej
 *.bak
+
+# Firebase service-account keys (never commit; see .env.example)
+*firebase-adminsdk*.json
+firebase-key*.json
+!firebase-key.placeholder.json

@@ -1,3 +1,4 @@
+using ParkingApp.Application.Notifications;
 using Microsoft.EntityFrameworkCore;
 using ParkingApp.Application.BackOffice.Audit;
 using ParkingApp.Application.Common;
@@ -20,7 +21,8 @@ public sealed record ApproveWithdrawalCommand(Guid WithdrawalId, string? Note)
 public sealed class ApproveWithdrawalCommandHandler(
     IApplicationDbContext context,
     ICurrentUserService currentUser,
-    IBackOfficeAuditWriter auditWriter)
+    IBackOfficeAuditWriter auditWriter,
+    INotificationWriter notifications)
     : IRequestResultHandler<ApproveWithdrawalCommand, Unit>
 {
     public async Task<Result<Unit>> Handle(ApproveWithdrawalCommand request, CancellationToken cancellationToken = default)
@@ -58,6 +60,8 @@ public sealed class ApproveWithdrawalCommandHandler(
                 $"Earnings for this window are now NPR {recomputed.EarningsNpr:0.##}, not NPR {withdrawal.EarningsNpr:0.##}. Reject so the owner can request the correct amount.", 409);
 
         withdrawal.Approve(reviewerId.Value, request.Note, DateTimeOffset.UtcNow);
+        await notifications.ToProviderOwnerAsync(withdrawal.ProviderId,
+            NotificationMessages.WithdrawalApproved(withdrawal), cancellationToken);
 
         await auditWriter.RecordAsync(
             "Approve", "WithdrawalRequest", withdrawal.Id,

@@ -1,3 +1,4 @@
+using ParkingApp.Application.Notifications;
 using Microsoft.EntityFrameworkCore;
 using ParkingApp.Application.Common;
 using ParkingApp.Application.Common.Cqrs;
@@ -15,7 +16,8 @@ public sealed record UpdateOrganizationApprovalCommand(
 
 public sealed class UpdateOrganizationApprovalCommandHandler(
     IApplicationDbContext context,
-    ICurrentUserService currentUser)
+    ICurrentUserService currentUser,
+    INotificationWriter notifications)
     : IRequestResultHandler<UpdateOrganizationApprovalCommand, Unit>
 {
     public async Task<Result<Unit>> Handle(
@@ -38,6 +40,9 @@ public sealed class UpdateOrganizationApprovalCommandHandler(
             : string.IsNullOrWhiteSpace(request.RejectionReason) ? null : request.RejectionReason.Trim();
         organization.UpdatedAtUtc = DateTimeOffset.UtcNow;
         organization.UpdatedBy = currentUser.UserId;
+
+        notifications.ToUser(organization.OwnerUserId,
+            NotificationMessages.OrganizationReviewed(organization, request.ApprovalStatus, organization.RejectionReason));
 
         await context.SaveChangesAsync(cancellationToken);
 
