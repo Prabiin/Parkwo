@@ -10,6 +10,8 @@ using ParkingApp.Job.Jobs;
 // thread. Add new jobs as further hosted services below.
 var builder = Host.CreateApplicationBuilder(args);
 
+builder.Services.AddRouting();
+
 // Same registrations as the API (DbContext, email sender, bank gateway,
 // settings), so it needs the same secrets: see README "Secrets".
 builder.Services.AddInfrastructure(builder.Configuration, builder.Environment);
