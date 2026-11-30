@@ -3,6 +3,7 @@ using ParkingApp.Application.Common;
 using ParkingApp.Application.Common.Cqrs;
 using ParkingApp.Application.Common.Helpers;
 using ParkingApp.Application.Common.Interfaces;
+using ParkingApp.Application.Notifications;
 using ParkingApp.Domain;
 
 namespace ParkingApp.Application.Facilities.Commands.Create;
@@ -20,7 +21,10 @@ public sealed record CreateParkingFacilityCommand(
     decimal? LandAreaSqM)
     : IRequestResult<CreateParkingFacilityCommand, Guid>;
 
-public sealed class CreateParkingFacilityCommandHandler(IApplicationDbContext context, ICurrentUserService currentUser)
+public sealed class CreateParkingFacilityCommandHandler(
+    IApplicationDbContext context,
+    ICurrentUserService currentUser,
+    INotificationWriter notifications)
     : IRequestResultHandler<CreateParkingFacilityCommand, Guid>
 {
     public async Task<Result<Guid>> Handle(CreateParkingFacilityCommand request, CancellationToken cancellationToken = default)
@@ -52,6 +56,8 @@ public sealed class CreateParkingFacilityCommandHandler(IApplicationDbContext co
         };
 
         context.ParkingFacilities.Add(facility);
+        await notifications.ToProviderOwnerAsync(request.ProviderId,
+            NotificationMessages.FacilitySubmitted(facility), cancellationToken);
         await context.SaveChangesAsync(cancellationToken);
 
         return Result<Guid>.Success(facility.Id);

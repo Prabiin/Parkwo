@@ -58,7 +58,18 @@ public sealed class SendOtpCommandHandler(
 
         await context.SaveChangesAsync(cancellationToken);
 
-        await otpSender.SendAsync(request.PhoneNumber, code, cancellationToken);
+        try
+        {
+            await otpSender.SendAsync(request.PhoneNumber, code, cancellationToken);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            otp.Cancel();
+            await context.SaveChangesAsync(cancellationToken);
+
+            return Result<SendOtpResponse>.Failure(
+                "Verification code could not be sent. Please try again.", 502);
+        }
 
         return Result<SendOtpResponse>.Success(
             new SendOtpResponse(

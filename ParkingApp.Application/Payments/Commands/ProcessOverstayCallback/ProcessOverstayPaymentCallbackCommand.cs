@@ -3,6 +3,7 @@ using ParkingApp.Application.Common;
 using ParkingApp.Application.Common.Cqrs;
 using ParkingApp.Application.Common.Helpers;
 using ParkingApp.Application.Common.Interfaces;
+using ParkingApp.Application.Notifications;
 using ParkingApp.Domain;
 using ParkingApp.Domain.Common.Enums;
 
@@ -25,7 +26,8 @@ public sealed record ProcessOverstayPaymentCallbackCommand(
 
 public sealed class ProcessOverstayPaymentCallbackCommandHandler(
     IApplicationDbContext context,
-    IEnumerable<IPaymentGateway> gateways)
+    IEnumerable<IPaymentGateway> gateways,
+    INotificationWriter notifications)
     : IRequestResultHandler<ProcessOverstayPaymentCallbackCommand, ProcessOverstayPaymentCallbackResponse>
 {
     public async Task<Result<ProcessOverstayPaymentCallbackResponse>> Handle(
@@ -38,7 +40,7 @@ public sealed class ProcessOverstayPaymentCallbackCommandHandler(
         var reference = request.Reference.Trim();
 
         var payment = await context.OverstayPayments
-            .Include(p => p.Booking)
+            .Include(p => p.Booking!.Facility)
             .FirstOrDefaultAsync(p => p.GatewayPaymentId == reference, cancellationToken);
 
         if (payment is null)
@@ -82,6 +84,10 @@ public sealed class ProcessOverstayPaymentCallbackCommandHandler(
                 "Settled amount does not match the amount charged.", 409);
 
         OverstayPaymentStatus.UpdateRow(payment, status);
+
+        if (payment.IsSettled && payment.UserId is { } riderId && payment.Booking is not null)
+            notifications.ToUser(riderId,
+                NotificationMessages.OverstayPaid(payment.Booking, payment.Booking.Facility?.Name ?? "your parking", payment.AmountPaisa));
 
         await context.SaveChangesAsync(cancellationToken);
 

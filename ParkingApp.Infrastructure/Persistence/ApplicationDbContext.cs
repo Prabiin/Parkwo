@@ -40,6 +40,7 @@ public class ApplicationDbContext : DbContext, IApplicationDbContext
     public DbSet<Banner> Banners => Set<Banner>();
     public DbSet<PushDevice> PushDevices => Set<PushDevice>();
     public DbSet<Notification> Notifications => Set<Notification>();
+    public DbSet<NotificationCampaign> NotificationCampaigns => Set<NotificationCampaign>();
 
     // BackOffice RBAC
     public DbSet<BackOfficeMenu> BackOfficeMenus => Set<BackOfficeMenu>();
@@ -48,6 +49,8 @@ public class ApplicationDbContext : DbContext, IApplicationDbContext
     public DbSet<BackOfficeUserRole> BackOfficeUserRoles => Set<BackOfficeUserRole>();
     public DbSet<BackOfficeRoleMenuAction> BackOfficeRoleMenuActions => Set<BackOfficeRoleMenuAction>();
     public DbSet<BackOfficeAuditLog> BackOfficeAuditLogs => Set<BackOfficeAuditLog>();
+
+    public void Detach(object entity) => Entry(entity).State = EntityState.Detached;
 
     public async Task<IDbContextTransaction> BeginSerializableTransactionAsync(
         CancellationToken cancellationToken = default)

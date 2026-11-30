@@ -1,5 +1,7 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using ParkingApp.Application.Common.Interfaces;
+using ParkingApp.Application.Configuration;
 using ParkingApp.Application.Notifications;
 using ParkingApp.Domain.Common.Enums;
 
@@ -15,8 +17,12 @@ public sealed class BookingReminderOptions
     /// <summary>How long before the booked start the rider is reminded and the gate is told who is coming.</summary>
     public int ArrivalLeadMinutes { get; set; } = 15;
 
-    /// <summary>How long before the paid window ends a parked rider is warned about overstay.</summary>
-    public int EndingLeadMinutes { get; set; } = 10;
+    /// <summary>
+    /// Minutes before the paid window ends at which the rider is warned, in
+    /// descending order. Each warning is sent once. The entry after the last
+    /// lead is the "time ended" warning at EndsAtUtc.
+    /// </summary>
+    public int[] EndingLeadMinutes { get; set; } = [15, 10, 5];
 }
 
 /// <summary>
@@ -25,18 +31,20 @@ public sealed class BookingReminderOptions
 /// <item>"starts soon" to the rider and "rider arriving" to the facility's
 /// gate staff, <see cref="BookingReminderOptions.ArrivalLeadMinutes"/> before a
 /// confirmed booking starts;</item>
-/// <item>"time almost up" to a parked rider,
-/// <see cref="BookingReminderOptions.EndingLeadMinutes"/> before the paid
-/// window ends.</item>
+/// <item>one "time almost up" warning at each of
+/// <see cref="BookingReminderOptions.EndingLeadMinutes"/>, then a "time ended"
+/// warning at the end of the paid window, to a parked rider.</item>
 /// </list>
-/// Each booking is stamped when its reminder goes out, in the same save as the
-/// notification rows, so a reminder is sent once however often this runs.
-/// Walk-ins are skipped: the rider is already standing at the gate.
+/// Each stage is stamped on the booking in the same save as its notification,
+/// so a stage is sent once however often this runs. A booking that starts
+/// inside the window skips the stages already missed. Walk-ins are skipped:
+/// the rider is already standing at the gate.
 /// </summary>
 public sealed class BookingReminderService(
     IApplicationDbContext context,
     INotificationWriter notifications,
-    BookingReminderOptions options)
+    BookingReminderOptions options,
+    IOptions<PassSettings> passSettings)
 {
     private const int BatchSize = 200;
 
@@ -44,7 +52,12 @@ public sealed class BookingReminderService(
     {
         var now = DateTimeOffset.UtcNow;
         var arrivalHorizon = now.AddMinutes(options.ArrivalLeadMinutes);
-        var endingHorizon = now.AddMinutes(options.EndingLeadMinutes);
+        var leads = options.EndingLeadMinutes
+            .Where(minutes => minutes > 0)
+            .Distinct()
+            .OrderByDescending(minutes => minutes)
+            .ToArray();
+        var endingHorizon = leads.Length == 0 ? now : now.AddMinutes(leads[0]);
 
         var arriving = await context.Bookings
             .Include(b => b.Facility)
@@ -78,24 +91,54 @@ public sealed class BookingReminderService(
             .Include(b => b.Facility)
             .Where(b => b.Status == BookingStatusEnum.Active
                         && b.UserId != null
+                        && !b.IsWalkInBooking
                         && !b.IsDeleted
-                        && b.EndReminderSentAtUtc == null
-                        && b.EndsAtUtc <= endingHorizon
-                        && b.EndsAtUtc > now)
+                        && b.EndReminderStage < leads.Length + 1
+                        && b.EndsAtUtc <= endingHorizon)
             .OrderBy(b => b.EndsAtUtc)
             .Take(BatchSize)
             .ToListAsync(cancellationToken);
 
+        var endings = 0;
         foreach (var booking in ending)
         {
-            notifications.ToUser(booking.UserId!.Value,
-                NotificationMessages.BookingEndingSoon(booking, booking.Facility?.Name ?? "your parking"));
-            booking.MarkEndReminderSent(now);
+            var remainingMinutes = (booking.EndsAtUtc - now).TotalMinutes;
+            var dueStage = DueStage(remainingMinutes, leads);
+            if (dueStage <= booking.EndReminderStage)
+                continue;
+
+            var facilityName = booking.Facility?.Name ?? "your parking";
+            var message = dueStage > leads.Length
+                ? NotificationMessages.BookingTimeEnded(booking, facilityName, passSettings.Value.OverstayGraceMinutes)
+                : NotificationMessages.BookingEndingSoon(booking, facilityName, leads[dueStage - 1]);
+
+            notifications.ToUser(booking.UserId!.Value, message);
+            booking.MarkEndReminderSent(dueStage, now);
+            endings++;
         }
 
-        if (arriving.Count + ending.Count > 0)
+        if (arriving.Count + endings > 0)
             await context.SaveChangesAsync(cancellationToken);
 
-        return (arriving.Count, ending.Count);
+        return (arriving.Count, endings);
+    }
+
+    /// <summary>
+    /// The stage whose window has been reached: 1..N for the configured leads
+    /// (descending), N+1 once the paid time has ended. Returns 0 before the
+    /// first lead and for an empty lead list.
+    /// </summary>
+    public static int DueStage(double remainingMinutes, int[] leads)
+    {
+        if (remainingMinutes <= 0 && leads.Length > 0)
+            return leads.Length + 1;
+
+        for (var i = leads.Length - 1; i >= 0; i--)
+        {
+            if (remainingMinutes <= leads[i])
+                return i + 1;
+        }
+
+        return 0;
     }
 }

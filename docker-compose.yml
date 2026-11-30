@@ -145,6 +145,12 @@ services:
       - Email__FromName=${EMAIL_FROM_NAME:-Parkwo}
       - Email__EnableSsl=${SMTP_ENABLE_SSL:-true}
       - Email__TimeoutSeconds=${EMAIL_TIMEOUT_SECONDS:-15}
+      - Sms__NestSms__BaseUrl=${NESTSMS_BASE_URL:-https://auth.nestsms.com/api}
+      - Sms__NestSms__ApiKey=${NESTSMS_API_KEY:-}
+      - Sms__NestSms__ConsoleApiKey=${NESTSMS_CONSOLE_API_KEY:-}
+      - Sms__NestSms__TemplateId=${NESTSMS_TEMPLATE_ID:-00000000-0000-0000-0000-000000000000}
+      - Sms__NestSms__AppName=${NESTSMS_APP_NAME:-Parkwo}
+      - Sms__NestSms__SenderId=${NESTSMS_SENDER_ID:-}
       - Elastic__Url=http://elasticsearch:9200
     ports:
       - "8080:8080"
@@ -175,6 +181,12 @@ services:
       - Email__UserName=${SMTP_USERNAME:-}
       - Email__Password=${SMTP_PASSWORD:-}
       - Email__From=${EMAIL_FROM:-}
+      - Sms__NestSms__BaseUrl=${NESTSMS_BASE_URL:-https://auth.nestsms.com/api}
+      - Sms__NestSms__ApiKey=${NESTSMS_API_KEY:-}
+      - Sms__NestSms__ConsoleApiKey=${NESTSMS_CONSOLE_API_KEY:-}
+      - Sms__NestSms__TemplateId=${NESTSMS_TEMPLATE_ID:-00000000-0000-0000-0000-000000000000}
+      - Sms__NestSms__AppName=${NESTSMS_APP_NAME:-Parkwo}
+      - Sms__NestSms__SenderId=${NESTSMS_SENDER_ID:-}
       - Payouts__HoldingDays=${PAYOUT_HOLDING_DAYS:-3}
       - Payouts__MinimumWithdrawalNpr=${PAYOUT_MINIMUM_NPR:-500}
       - Payouts__TransferFeeNpr=${PAYOUT_TRANSFER_FEE_NPR:-10}
@@ -183,8 +195,12 @@ services:
       # it; leave empty and pushes are only logged.
       - Firebase__CredentialsPath=${FIREBASE_CREDENTIALS_PATH:-}
       - Jobs__NotificationDispatch__IntervalSeconds=${NOTIFICATION_DISPATCH_INTERVAL_SECONDS:-5}
+      - Jobs__CampaignDispatch__IntervalSeconds=${CAMPAIGN_DISPATCH_INTERVAL_SECONDS:-30}
+      - Jobs__CampaignDispatch__StaleAfterMinutes=${CAMPAIGN_STALE_AFTER_MINUTES:-10}
       - Jobs__BookingReminders__ArrivalLeadMinutes=${BOOKING_ARRIVAL_REMINDER_MINUTES:-15}
-      - Jobs__BookingReminders__EndingLeadMinutes=${BOOKING_ENDING_REMINDER_MINUTES:-10}
+      - Jobs__BookingReminders__EndingLeadMinutes__0=${BOOKING_ENDING_REMINDER_FIRST_MINUTES:-15}
+      - Jobs__BookingReminders__EndingLeadMinutes__1=${BOOKING_ENDING_REMINDER_SECOND_MINUTES:-10}
+      - Jobs__BookingReminders__EndingLeadMinutes__2=${BOOKING_ENDING_REMINDER_THIRD_MINUTES:-5}
     volumes:
       # The key file lives outside the repo; FIREBASE_KEY_FILE is its host path.
       - ${FIREBASE_KEY_FILE:-./firebase-key.placeholder.json}:/run/secrets/firebase.json:ro

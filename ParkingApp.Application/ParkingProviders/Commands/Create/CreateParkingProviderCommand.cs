@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using ParkingApp.Application.Common;
 using ParkingApp.Application.Common.Cqrs;
 using ParkingApp.Application.Common.Interfaces;
+using ParkingApp.Application.Notifications;
 using ParkingApp.Domain;
 using ParkingApp.Domain.Common.Enums;
 
@@ -19,7 +20,10 @@ public sealed record CreateParkingProviderCommand(
     PayoutFrequencyEnum PayoutFrequency)
     : IRequestResult<CreateParkingProviderCommand, Guid>;
 
-public sealed class CreateParkingProviderCommandHandler(IApplicationDbContext context, ICurrentUserService currentUser)
+public sealed class CreateParkingProviderCommandHandler(
+    IApplicationDbContext context,
+    ICurrentUserService currentUser,
+    INotificationWriter notifications)
     : IRequestResultHandler<CreateParkingProviderCommand, Guid>
 {
     public async Task<Result<Guid>> Handle(CreateParkingProviderCommand request, CancellationToken cancellationToken = default)
@@ -84,6 +88,10 @@ public sealed class CreateParkingProviderCommandHandler(IApplicationDbContext co
         }
 
         context.ParkingProviders.Add(provider);
+
+        // The caller is the individual owner, or the organization's owner;
+        // organization members are deliberately not notified.
+        notifications.ToUser(userId.Value, NotificationMessages.ProviderSubmitted(provider));
         await context.SaveChangesAsync(cancellationToken);
 
         return Result<Guid>.Success(provider.Id);

@@ -39,6 +39,12 @@ public interface INotificationWriter
     /// owning organization.
     /// </summary>
     Task ToProviderOwnerAsync(Guid providerId, NotificationMessage message, CancellationToken cancellationToken = default);
+
+    /// <summary>Queues one inbox row per user; the caller saves the batch.</summary>
+    void ToUsers(IEnumerable<Guid> userIds, NotificationMessage message, Guid? campaignId = null);
+
+    /// <summary>Queues one inbox row per staff member; the caller saves the batch.</summary>
+    void ToStaff(IEnumerable<Guid> staffIds, NotificationMessage message, Guid? campaignId = null);
 }
 
 public sealed class NotificationWriter(IApplicationDbContext context) : INotificationWriter
@@ -69,6 +75,22 @@ public sealed class NotificationWriter(IApplicationDbContext context) : INotific
 
         if (ownerId is { } userId)
             ToUser(userId, message);
+    }
+
+    public void ToUsers(IEnumerable<Guid> userIds, NotificationMessage message, Guid? campaignId = null)
+    {
+        var data = Serialize(message);
+        var now = DateTimeOffset.UtcNow;
+        foreach (var userId in userIds)
+            context.Notifications.Add(Notification.ForUser(userId, message.Type, message.Title, message.Body, data, now, campaignId));
+    }
+
+    public void ToStaff(IEnumerable<Guid> staffIds, NotificationMessage message, Guid? campaignId = null)
+    {
+        var data = Serialize(message);
+        var now = DateTimeOffset.UtcNow;
+        foreach (var staffId in staffIds)
+            context.Notifications.Add(Notification.ForStaff(staffId, message.Type, message.Title, message.Body, data, now, campaignId));
     }
 
     /// <summary>The data payload always carries the type, so the app can route without parsing text.</summary>

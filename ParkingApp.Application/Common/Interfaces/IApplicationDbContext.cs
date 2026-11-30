@@ -33,6 +33,7 @@ public interface IApplicationDbContext
     DbSet<Banner> Banners { get; }
     DbSet<PushDevice> PushDevices { get; }
     DbSet<Notification> Notifications { get; }
+    DbSet<NotificationCampaign> NotificationCampaigns { get; }
 
     // BackOffice RBAC
     DbSet<BackOfficeMenu> BackOfficeMenus { get; }
@@ -43,6 +44,9 @@ public interface IApplicationDbContext
     DbSet<BackOfficeAuditLog> BackOfficeAuditLogs { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>Stops tracking an entity after a failed/concurrent job claim.</summary>
+    void Detach(object entity);
 
     /// <summary>
     /// Starts an explicit transaction. Booking creation needs SERIALIZABLE

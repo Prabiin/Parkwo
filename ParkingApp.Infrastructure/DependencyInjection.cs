@@ -22,6 +22,7 @@ using ParkingApp.Infrastructure.Files;
 using ParkingApp.Infrastructure.Notifications;
 using ParkingApp.Infrastructure.Payments;
 using ParkingApp.Infrastructure.Persistence;
+using ParkingApp.Infrastructure.Sms;
 
 namespace ParkingApp.Infrastructure;
 
@@ -67,6 +68,33 @@ public static class DependencyInjection
         }
 
         services.AddSingleton(otpSettings);
+
+                var nestSmsSettings
+ = configuration.GetSection(NestSmsSettings.SectionName).Get<NestSmsSettings>()
+                              ?? new NestSmsSettings();
+
+                nestSmsSettings.ProductionDeliveryEnabled
+ = environment.IsProduction();
+
+        if (environment.IsProduction() && !nestSmsSettings.IsLiveConfigured)
+        {
+            throw new InvalidOperationException(
+                "Sms:NestSms:ApiKey and Sms:NestSms:TemplateId are required in Production " +
+                "(env vars Sms__NestSms__ApiKey and Sms__NestSms__TemplateId). " +
+                "The OTP sender must be able to call a verified NestSMS OTP template.");
+        }
+
+        if (!Uri.TryCreate(nestSmsSettings.BaseUrl.TrimEnd('/') + "/", UriKind.Absolute, out var nestSmsBaseUri))
+        {
+            throw new InvalidOperationException("Sms:NestSms:BaseUrl must be an absolute URL.");
+        }
+
+        services.AddSingleton(nestSmsSettings);
+        services.AddHttpClient<INestSmsClient, NestSmsClient>(client =>
+        {
+            client.BaseAddress = nestSmsBaseUri;
+            client.Timeout = TimeSpan.FromSeconds(15);
+        });
 
         // RateLimitingSettings is bound here so command handlers can inject it,
         // but the limiter itself is registered by AddOtpRateLimiting in the web
@@ -255,7 +283,11 @@ public static class DependencyInjection
         services.AddScoped<IBackOfficeTokenService, BackOfficeTokenService>();
         services.AddScoped<IStaffTokenService, StaffTokenService>();
         services.AddScoped<IPasswordHasher, PasswordHasher>();
-        services.AddScoped<IOtpSender, ConsoleOtpSender>();
+        services.AddScoped<IOtpSender>(sp => environment.IsProduction()
+            ? sp.GetRequiredService<NestSmsOtpSender>()
+            : sp.GetRequiredService<ConsoleOtpSender>());
+        services.AddScoped<NestSmsOtpSender>();
+        services.AddScoped<ConsoleOtpSender>();
 
         // Email delivery, config-gated the way Khalti is. Email:Provider picks
         // the transport — "Resend" for the HTTP API, "Smtp" for a relay — and

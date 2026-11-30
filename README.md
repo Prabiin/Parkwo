@@ -4,6 +4,21 @@ A peer-to-peer parking marketplace API where users find parking spaces and land 
 
 ## Change Log
 
+### 2026-11-30 (2) — NestSMS OTP in Production, BackOffice SMS/OTP test console
+
+- Production OTP delivery now calls NestSMS over HTTPS with a verified OTP template (`message_type: otp`, variables `otp` / `app_name`). A failed send cancels the OTP row and returns 502; Development and Staging keep `ConsoleOtpSender` and `devCode`, so no SMS is bought outside Production.
+- New **SMS / OTP** BackOffice menu (View / Add) with `GET /backoffice/sms/config`, `GET /backoffice/sms/balance`, `GET /backoffice/sms/status/{id:guid}`, `GET /backoffice/sms/dlr/{campaignId:guid}?limit=&offset=` and `POST /backoffice/sms/send`. Every console call uses `Sms:NestSms:ConsoleApiKey` (test key), never the live key. Status uses `message_id` / `batch_id`; the provider never returns a usable `job_id`.
+- Config: `Sms:NestSms:ApiKey` and `Sms:NestSms:TemplateId` are required at startup only in Production; `Sms:NestSms:ConsoleApiKey` enables the BackOffice console. Env vars: `NESTSMS_BASE_URL`, `NESTSMS_API_KEY`, `NESTSMS_CONSOLE_API_KEY`, `NESTSMS_TEMPLATE_ID`, `NESTSMS_APP_NAME`, `NESTSMS_SENDER_ID`.
+- Migration `SeedSmsOtpBackOfficeMenu`.
+
+### 2026-11-30 — Major-event notifications, booking end reminders, BackOffice campaigns
+
+- **Notifications for major user actions:** organization / provider / facility / license submission, booking cancellation, withdrawal request / cancellation and settled overstay payments now queue a notification in the same save as the action. Owner-facing messages go only to the individual or organization owner, never organization members.
+- **Booking end reminders** at 15, 10 and 5 minutes before the paid window ends, then a "time ended" warning using `Pass:OverstayGraceMinutes`. Stages are stamped on the booking, so a restart or a missed tick cannot send the same warning twice.
+- **BackOffice broadcasts:** new **Notifications** menu (List / View / Add / Edit) and routes under `/backoffice/notifications/campaigns` to create, list, schedule, send now and cancel campaigns. Audiences cover all users, providers (owners), gate staff, facility staff, selected users and selected staff. A nullable `ScheduledAtUtc` means immediate when absent.
+- **Grouped multicast:** the fan-out job resolves campaigns into notification rows and the push job sends a campaign in one Firebase multicast per group of up to 500 devices; per-token results decide each inbox row's status, and dead tokens are removed.
+- Migrations `AddNotificationCampaignsAndBookingReminderStages`, `SeedNotificationsBackOfficeMenu`, `AddNotificationCampaignId`. Tests 429.
+
 ### 2026-11-22 (2) — Owner withdrawals, secrets out of appsettings
 
 - **Owner withdrawals** (full flow under [Owner withdrawals](#owner-withdrawals)). Registration now requires `payoutFrequency` (1 Weekly, 2 Monthly; existing providers default to Monthly). New owner routes under `/parking-providers/{providerId}`: `GET earnings`, `POST withdrawals`, `GET withdrawals`, `POST withdrawals/{id}/cancel`, `PUT payout-frequency`. New BackOffice routes: `GET /backoffice/withdrawals[?status=]`, `GET /backoffice/withdrawals/{id}`, `PUT …/approve`, `PUT …/reject`, `PUT …/mark-paid`, `PUT …/mark-failed`, and `PUT /backoffice/parking-providers/{id}/payout-account/verify`. New BackOffice menu **Withdrawals** (List / View / Edit), linked to SuperAdmin automatically at start-up.
@@ -50,7 +65,7 @@ A peer-to-peer parking marketplace API where users find parking spaces and land 
 - **A failed send no longer costs the account, and a resend recovers it.** The staff row is created first and the email attempted afterwards; `POST /backoffice/staff` reports the outcome inline as `passwordEmailSent` rather than failing the request, because an undelivered password is precisely what the new **Resend Invite** (`PUT /backoffice/staff/{id}/resend-invite`) is for — and recreating the same person would only be refused as a duplicate email. A resend generates a **new** password, since the original exists solely as a hash and cannot be re-sent; it is legal only while the invite is outstanding (`409` once the staff member has set their own password, where a reset is the right action instead). This replaces the rollback behaviour: a delivery failure used to return 502 and delete the row, which made a wrong email address, a cold relay or a typo cost the whole staff record.
 - **No new state was needed for the button.** Its visibility rule is `MustChangePassword == true` — shown while the account is still on a Parkwo-generated secret, hidden from the first login onward, which is exactly the "invite outstanding" condition. That flag is now returned on `GET /backoffice/staff` rows as well as the detail record, so a stranded invite is visible in the list. No migration.
 - `SmtpEmailSender` sends plain text, one message per call, and logs only recipient and subject; it carries its own timeout through the cancellation token, since `SmtpClient.Timeout` does not apply to the async send. Delivery failures are logged, never thrown.
-- **Rider OTP unchanged.** The code already comes back as `devCode` on `POST /auth/send-otp` (`Otp:ExposeDevCode`, forced off outside Development) and SMS remains a paid integration for later. No email is involved in booking.
+- **Rider OTP transport.** The code still comes back as `devCode` on `POST /auth/send-otp` in Development (`Otp:ExposeDevCode`, forced off outside Development). Production sends it through NestSMS with a verified template, and `devCode` is absent. No email is involved in booking.
 - Build + tests pass (335, +3, covering the registration guard and both config branches).
 
 ### 2026-10-19 — Rider endpoints registered in DI; enum query params are numbers, not strings
@@ -377,7 +392,7 @@ Both flows go through `StaffPasswordDelivery`, which reports `Sent`/`Failed` and
 
 **Anything a secret was ever logged through is burned.** The console sender writes the password into the log stream, so a deployment that ran on it has plaintext passwords in its logs (and in Elasticsearch where `Elastic:Url` is set). Rotating those staff members with Resend Invite is the fix, not deleting the logs.
 
-Both sides were already real for OTP and are unchanged: rider OTP is returned in the `send-otp` response as `devCode` (gated on `Otp:ExposeDevCode`, forced off outside Development), and SMS stays a paid integration for later — the console OTP sender logs the code. No email was ever involved in booking.
+For OTP, the code is returned in the `send-otp` response as `devCode` only in Development (gated on `Otp:ExposeDevCode`, forced off outside Development). Production uses NestSMS over HTTPS; the console OTP sender logs the code for local hosts. No email was ever involved in booking.
 5. Overstay: `POST /walkins/{id}/overstay-pay` + `POST /walkins/{id}/verify-overstay` settle it on the staff device, since the rider has no account to pay from.
 
 ### Rules that must not break
@@ -936,7 +951,7 @@ VerifyWalkInOverstayPaymentCommand (BookingId, FacilityId)                 -> Ve
 `IOtpSender` interface (`ParkingApp.Application/Common/Interfaces/IOtpSender.cs`, namespaced `ParkingApp.Application.Auth.Interfaces`) with a single method:
 - `SendAsync(phoneNumber, code, cancellationToken)`
 
-Development implementation (`ParkingApp.Infrastructure/Auth/ConsoleOtpSender.cs`) logs OTP to console. Replace with Twilio/AWS SNS for production.
+Development implementation (`ParkingApp.Infrastructure/Auth/ConsoleOtpSender.cs`) logs OTP to console. Production implementation (`ParkingApp.Infrastructure/Sms/NestSmsOtpSender.cs`) posts to `POST https://auth.nestsms.com/api/v2/sms/send` with `X-API-Key`, `template_id`, `message_type: otp` and the `otp` / `app_name` variables. The key and template are read from `Sms:NestSms`; no config flag can enable paid delivery — only `IHostEnvironment.IsProduction()` can. OTP send failures cancel the stored code and return 502 so the user can retry.
 
 ### 8. Result Pattern
 
@@ -1016,15 +1031,18 @@ Settings (`Payouts:*`, defaults): `HoldingDays` 3, `MinimumWithdrawalNpr` 500, `
 Firebase Cloud Messaging, for the rider app (riders and owners) and the staff app.
 
 ```
-API request (e.g. Khalti callback) ──► same SaveChanges ──► Bookings row + Notifications rows (Pending)
-                                                                       │
+API request (e.g. Khalti callback) ──► same SaveChanges ──► domain rows + Notifications rows (Pending)
+                                                                        │
+ParkingApp.Job · CampaignDispatchJob (every 30 s) ─► fans out BackOffice campaigns to Notifications rows
+                                                                        │
 ParkingApp.Job · NotificationDispatchJob (every 5 s) ◄─────────────────┘
    claims Pending rows ─► looks up PushDevices ─► FCM ─► Sent / NoDevices / retry (max 3) ─► Failed
-   tokens FCM reports dead are deleted
+   campaign rows are grouped by CampaignId and multicast together; tokens FCM reports dead are deleted
+
 ```
 
 - **Apps register their token.** After login and on every FCM token refresh: `POST /devices` (rider) or `POST /staff/devices` (staff) with `{ token, platform, deviceName }` (`platform` 1 Android, 2 iOS, 3 Web). On logout send `deviceToken` in the logout body (or call `POST /devices/unregister`).
-- **Inbox.** `GET /notifications?unreadOnly=&page=` (and `/staff/notifications`) returns the list plus `unreadCount`. `PUT /notifications/{id}/read`, `PUT /notifications/read-all`. Every push's data carries `type` (`NotificationTypeEnum`), `notificationId` and the ids to deep-link (`bookingId`, `facilityId`, `withdrawalId`, …).
+- **Inbox.** `GET /notifications?unreadOnly=&page=` (and `/staff/notifications`) returns the list plus `unreadCount`. `PUT /notifications/{id}/read`, `PUT /notifications/read-all`. Every push's data carries `type` (`NotificationTypeEnum`) and the ids to deep-link (`bookingId`, `facilityId`, `withdrawalId`, …); ordinary pushes also carry `notificationId`, while campaign pushes carry `campaignId` instead.
 - **Why a queue, not a direct send.** The notification row is written in the same transaction as the change it announces, so a rolled-back booking never announces itself, a request never waits on Firebase, and a push that fails still shows in the inbox.
 
 | When | Rider | Gate staff (that facility) | Owner |
@@ -1033,18 +1051,24 @@ ParkingApp.Job · NotificationDispatchJob (every 5 s) ◄───────�
 | Hold lapses unpaid | Booking expired | | |
 | 15 min before start (reminder job) | Starts soon | **Rider arriving** — name, plate, time | |
 | Entry scan | Checked in | | |
-| 10 min before end (reminder job) | Time almost up | | |
+| 15 / 10 / 5 min before end (reminder job) | Time almost up ×3 | | |
+| End of paid window (reminder job) | Time ended — overstay charged after grace | | |
 | Exit scan | Checked out, or **Overstay charge due** | | |
+| Overstay paid | Overstay receipt | | |
 | Rider cancels a paid booking | | Booking cancelled | |
+| Organization / provider / facility / license submitted | Submitted, under review (to the owner only) | | ✓ |
 | License reviewed | Verified / rejected + reason | | |
 | Organization / facility / capacity reviewed | | | Verified / rejected + reason |
-| Payout account verified; withdrawal approved / rejected / sent / paid / failed | | | ✓ |
+| Withdrawal requested / cancelled; payout account verified; withdrawal approved / rejected / sent / paid / failed | | | ✓ |
 | New review on a facility | | | ✓ |
 | Birthday | ✓ | | |
+| BackOffice campaign | ✓ | ✓ | ✓ |
 
-Walk-in riders have no account, so they get no push. Staff opening a walk-in are already at the gate.
+Walk-in riders have no account, so they get no push. Staff opening a walk-in are already at the gate. Only the individual or organization **owner** receives owner-facing pushes; organization members do not.
 
-**Setup.** Firebase console → Project settings → Service accounts → *Generate new private key*. Keep the file out of the repo (it is gitignored) and give it to the **job** process: `Firebase:CredentialsPath` (compose: `FIREBASE_KEY_FILE` = host path, `FIREBASE_CREDENTIALS_PATH=/run/secrets/firebase.json`) or `Firebase:CredentialsJson` (the file's content). Without either, pushes are only logged. Settings: `Jobs:NotificationDispatch:IntervalSeconds` 5, `Jobs:BookingReminders:ArrivalLeadMinutes` 15, `EndingLeadMinutes` 10.
+**BackOffice broadcasts.** `/backoffice/notifications/campaigns` creates, lists, inspects, sends now and cancels campaigns. Audiences: `AllUsers`, `Providers` (owners only), `GateStaff`, `FacilityStaff` (by facility ids), `SelectedUsers`, `SelectedStaff`; `/backoffice/notifications/campaigns/audience-options` supplies the picker. `ScheduledAtUtc` is nullable: no value means immediate; a future value is sent by the campaign job. Campaign rows are multicast in one Firebase call per group of up to 500 devices, with each inbox row marked from its own device's result.
+
+**Setup.** Firebase console → Project settings → Service accounts → *Generate new private key*. Keep the file out of the repo (it is gitignored) and give it to the **job** process: `Firebase:CredentialsPath` (compose: `FIREBASE_KEY_FILE` = host path, `FIREBASE_CREDENTIALS_PATH=/run/secrets/firebase.json`) or `Firebase:CredentialsJson` (the file's content). Without either, pushes are only logged. Settings: `Jobs:NotificationDispatch:IntervalSeconds` 5, `Jobs:CampaignDispatch:IntervalSeconds` 30, `Jobs:CampaignDispatch:StaleAfterMinutes` 10, `Jobs:BookingReminders:ArrivalLeadMinutes` 15, `Jobs:BookingReminders:EndingLeadMinutes` 15/10/5.
 
 ## Test Server (all-in-one: API + Postgres + MinIO)
 
@@ -1082,7 +1106,7 @@ docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
 - Images served from `https://files.<domain>` (stored in DB URLs, openable on phones)
 - MinIO console: `https://minio.<domain>`
 - Caddy terminates TLS automatically (Let's Encrypt) — required, since mobile OSes reject plain-HTTP APIs.
-- This sandbox intentionally runs `ASPNETCORE_ENVIRONMENT=Development` (Swagger UI + DevCode OTP visible) so the team can integrate without real SMS. It is **not** a production posture: rotate all secrets and add real SMS + locked-down config before any public launch.
+- This sandbox intentionally runs `ASPNETCORE_ENVIRONMENT=Development` (Swagger UI + DevCode OTP visible) so the team can integrate without buying SMS. It is **not** a production posture: rotate all secrets and set `Sms:NestSms:ApiKey` (live key) plus `Sms:NestSms:TemplateId` before any public launch.
 
 ## Testing Auth
 
@@ -1145,7 +1169,7 @@ Use the `ParkingApp.http` file or Postman:
 ### Phase 1 — Auth & profile
 
 - [ ] User profile endpoints (get / update profile)
-- [ ] Real SMS/email OTP sender (Integration behind `IOtpSender`; email delivery itself is done — `ResendEmailSender` on Render, `SmtpEmailSender` elsewhere, see Hat 5). **Check the gateway's port first**: Render's block is on outbound TCP generally, so an SMS endpoint that is not on 443 needs an HTTP API for the same reason email did.
+- [x] Real SMS OTP sender (NestSMS HTTPS API behind `IOtpSender`, Production only). Email delivery itself is done — `ResendEmailSender` on Render, `SmtpEmailSender` elsewhere, see Hat 5.
 - [ ] Rate limiting (OTP resend/verify abuse)
 
 ### Phase 2 — Parking spaces (landlord)

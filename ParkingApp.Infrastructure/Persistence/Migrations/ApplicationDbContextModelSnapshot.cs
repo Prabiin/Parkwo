@@ -358,6 +358,26 @@ namespace ParkingApp.Infrastructure.Persistence.Migrations
                             Route = "/settings",
                             SortOrder = 15,
                             Title = "Settings"
+                        },
+                        new
+                        {
+                            Id = new Guid("b6f9e0d5-6c11-4b9f-9f2d-2e8a1c7b5a36"),
+                            CreatedAtUtc = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Icon = "notification",
+                            Key = "Notifications",
+                            Route = "/notifications",
+                            SortOrder = 16,
+                            Title = "Notifications"
+                        },
+                        new
+                        {
+                            Id = new Guid("7a1c2d3e-4f50-4b61-8c72-93d4e5f60718"),
+                            CreatedAtUtc = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Icon = "sms",
+                            Key = "SmsOtp",
+                            Route = "/sms-otp",
+                            SortOrder = 17,
+                            Title = "SMS / OTP"
                         });
                 });
 
@@ -1126,6 +1146,60 @@ namespace ParkingApp.Infrastructure.Persistence.Migrations
                             DisplayName = "Edit Settings",
                             IsActive = true,
                             MenuKey = "Settings"
+                        },
+                        new
+                        {
+                            Id = new Guid("c8a4e1d2-5f0b-4c37-9b6e-3d1a7f2c8e94"),
+                            ActionKey = "List",
+                            CreatedAtUtc = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DisplayName = "List Notification Campaigns",
+                            IsActive = true,
+                            MenuKey = "Notifications"
+                        },
+                        new
+                        {
+                            Id = new Guid("d9b5f2e3-60ac-4d48-8c7f-4e2b809d3fa5"),
+                            ActionKey = "View",
+                            CreatedAtUtc = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DisplayName = "View Notification Campaign",
+                            IsActive = true,
+                            MenuKey = "Notifications"
+                        },
+                        new
+                        {
+                            Id = new Guid("ea6c03f4-71bd-4e59-9d80-5f3c91a4e0b6"),
+                            ActionKey = "Add",
+                            CreatedAtUtc = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DisplayName = "Create and Send Notification Campaigns",
+                            IsActive = true,
+                            MenuKey = "Notifications"
+                        },
+                        new
+                        {
+                            Id = new Guid("fb7d1405-82ce-4f60-8e91-604da2b5f1c7"),
+                            ActionKey = "Edit",
+                            CreatedAtUtc = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DisplayName = "Cancel Notification Campaigns",
+                            IsActive = true,
+                            MenuKey = "Notifications"
+                        },
+                        new
+                        {
+                            Id = new Guid("8b2d3e4f-5061-4c72-9d83-a4e5f6071829"),
+                            ActionKey = "View",
+                            CreatedAtUtc = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DisplayName = "Check SMS status, balance and delivery reports",
+                            IsActive = true,
+                            MenuKey = "SmsOtp"
+                        },
+                        new
+                        {
+                            Id = new Guid("9c3e4f50-6172-4d83-ae94-b5f607182930"),
+                            ActionKey = "Add",
+                            CreatedAtUtc = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DisplayName = "Send test SMS from BackOffice",
+                            IsActive = true,
+                            MenuKey = "SmsOtp"
                         });
                 });
 
@@ -1446,6 +1520,9 @@ namespace ParkingApp.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTimeOffset?>("EndReminderSentAtUtc")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("EndReminderStage")
+                        .HasColumnType("integer");
 
                     b.Property<DateTimeOffset>("EndsAtUtc")
                         .HasColumnType("timestamp with time zone");
@@ -1772,6 +1849,9 @@ namespace ParkingApp.Infrastructure.Persistence.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 
+                    b.Property<Guid?>("CampaignId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTimeOffset>("CreatedAtUtc")
                         .HasColumnType("timestamp with time zone");
 
@@ -1822,6 +1902,10 @@ namespace ParkingApp.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CampaignId", "StaffId");
+
+                    b.HasIndex("CampaignId", "UserId");
+
                     b.HasIndex("PushStatus", "CreatedAtUtc")
                         .HasFilter("\"PushStatus\" IN (1, 2)");
 
@@ -1833,6 +1917,78 @@ namespace ParkingApp.Infrastructure.Persistence.Migrations
                         {
                             t.HasCheckConstraint("CK_Notifications_OneRecipient", "(\"UserId\" IS NOT NULL AND \"StaffId\" IS NULL) OR (\"UserId\" IS NULL AND \"StaffId\" IS NOT NULL)");
                         });
+                });
+
+            modelBuilder.Entity("ParkingApp.Domain.NotificationCampaign", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Audience")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("DataJson")
+                        .HasColumnType("jsonb");
+
+                    b.Property<string>("Error")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<int>("FailedCount")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("RecipientCount")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset?>("ScheduledAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("SentAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("SentCount")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("TargetIdsJson")
+                        .HasColumnType("jsonb");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<DateTimeOffset?>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Status", "ScheduledAtUtc");
+
+                    b.ToTable("NotificationCampaigns", (string)null);
                 });
 
             modelBuilder.Entity("ParkingApp.Domain.Organization", b =>

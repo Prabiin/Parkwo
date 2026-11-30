@@ -32,6 +32,7 @@ public sealed class CancelBookingCommandHandler(
             return Result<Unit>.Failure("Authentication required.", 401);
 
         var booking = await context.Bookings
+            .Include(b => b.Facility)
             .FirstOrDefaultAsync(b => b.Id == request.BookingId, cancellationToken);
 
         if (booking is null)
@@ -45,6 +46,9 @@ public sealed class CancelBookingCommandHandler(
 
         var wasConfirmed = booking.Status == BookingStatusEnum.Confirmed;
         booking.Cancel("Cancelled by rider");
+
+        notifications.ToUser(userId.Value,
+            NotificationMessages.BookingCancelled(booking, booking.Facility?.Name ?? "your parking"));
 
         // Staff were told about this booking when it was paid for; tell them it is
         // off. An unpaid hold was never announced, so it goes quietly.

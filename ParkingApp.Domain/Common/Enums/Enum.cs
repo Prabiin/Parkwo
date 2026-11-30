@@ -278,6 +278,28 @@ public enum NotificationTypeEnum
     [Description("Birthday greeting")]
     BirthdayGreeting = 9,
 
+    // User actions and status changes. Append-only, like the values above.
+    [Description("Organization submitted")]
+    OrganizationSubmitted = 10,
+    [Description("Provider submitted")]
+    ProviderSubmitted = 11,
+    [Description("Facility submitted")]
+    FacilitySubmitted = 12,
+    [Description("License submitted")]
+    LicenseSubmitted = 13,
+    [Description("Booking cancelled")]
+    BookingCancelled = 14,
+    [Description("Withdrawal requested")]
+    WithdrawalRequested = 15,
+    [Description("Withdrawal cancelled")]
+    WithdrawalCancelled = 16,
+    [Description("Overstay paid")]
+    OverstayPaid = 17,
+    [Description("Booking time ended")]
+    BookingTimeEnded = 18,
+    [Description("Promotion")]
+    Promotion = 50,
+
     // Gate staff
     [Description("New booking")]
     StaffNewBooking = 20,
@@ -323,3 +345,41 @@ public enum PushStatusEnum
     [Description("Failed")]
     Failed = 5
 }
+
+/// <summary>Who a BackOffice notification campaign is addressed to.</summary>
+public enum CampaignAudienceEnum
+{
+    [Description("All riders and owners")]
+    AllUsers = 1,
+    [Description("Parking owners")]
+    Providers = 2,
+    [Description("All gate staff")]
+    GateStaff = 3,
+    [Description("Staff at selected facilities")]
+    FacilityStaff = 4,
+    [Description("Selected users")]
+    SelectedUsers = 5,
+    [Description("Selected staff")]
+    SelectedStaff = 6
+}
+
+/// <summary>
+/// A campaign is saved as Draft, optionally scheduled, then Sent by the job.
+/// Cancelled is terminal; Failed means fan-out could not be completed.
+/// </summary>
+public enum CampaignStatusEnum
+{
+    [Description("Draft")]
+    Draft = 1,
+    [Description("Scheduled")]
+    Scheduled = 2,
+    [Description("Sending")]
+    Sending = 3,
+    [Description("Sent")]
+    Sent = 4,
+    [Description("Cancelled")]
+    Cancelled = 5,
+    [Description("Failed")]
+    Failed = 6
+}
+

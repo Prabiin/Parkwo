@@ -3,7 +3,9 @@ using Microsoft.EntityFrameworkCore;
 using ParkingApp.Application.Common;
 using ParkingApp.Application.Common.Cqrs;
 using ParkingApp.Application.Common.Helpers;
-using ParkingApp.Application.Common.Interfaces;using ParkingApp.Application.Configuration;
+using ParkingApp.Application.Common.Interfaces;
+using ParkingApp.Application.Configuration;
+using ParkingApp.Application.Notifications;
 using ParkingApp.Domain;
 using ParkingApp.Domain.Common.Enums;
 
@@ -36,7 +38,8 @@ public sealed class CreateDrivingLicenseCommandHandler(
     IApplicationDbContext context,
     ICurrentUserService currentUser,
     IFileStorage storage,
-    UploadSettings upload)
+    UploadSettings upload,
+    INotificationWriter notifications)
     : IRequestResultHandler<CreateDrivingLicenseCommand, Guid>
 {
     public async Task<Result<Guid>> Handle(CreateDrivingLicenseCommand request, CancellationToken cancellationToken = default)
@@ -105,6 +108,7 @@ public sealed class CreateDrivingLicenseCommandHandler(
                 storedBack.Url,
                 expiryDate);
 
+            notifications.ToUser(userId.Value, NotificationMessages.LicenseSubmitted(existing));
             await context.SaveChangesAsync(cancellationToken);
 
             await storage.DeleteAsync(oldFront, cancellationToken);
@@ -122,6 +126,7 @@ public sealed class CreateDrivingLicenseCommandHandler(
             expiryDate);
 
         context.DrivingLicenses.Add(license);
+        notifications.ToUser(userId.Value, NotificationMessages.LicenseSubmitted(license));
         await context.SaveChangesAsync(cancellationToken);
 
         return Result<Guid>.Success(license.Id);

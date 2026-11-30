@@ -19,6 +19,11 @@ public class Notification : AuditableEntity
 
     public Guid? StaffId { get; private set; }
 
+    /// <summary>Set for rows fanned out by a BackOffice campaign, so the
+    /// dispatcher can multicast them together and a retry can skip recipients
+    /// that already have the message.</summary>
+    public Guid? CampaignId { get; private set; }
+
     public NotificationTypeEnum Type { get; private set; }
 
     public string Title { get; private set; } = default!;
@@ -46,17 +51,18 @@ public class Notification : AuditableEntity
 
     private Notification() { }
 
-    public static Notification ForUser(Guid userId, NotificationTypeEnum type, string title, string body, string? dataJson, DateTimeOffset nowUtc)
-        => Create(userId, null, type, title, body, dataJson, nowUtc);
+    public static Notification ForUser(Guid userId, NotificationTypeEnum type, string title, string body, string? dataJson, DateTimeOffset nowUtc, Guid? campaignId = null)
+        => Create(userId, null, type, title, body, dataJson, nowUtc, campaignId);
 
-    public static Notification ForStaff(Guid staffId, NotificationTypeEnum type, string title, string body, string? dataJson, DateTimeOffset nowUtc)
-        => Create(null, staffId, type, title, body, dataJson, nowUtc);
+    public static Notification ForStaff(Guid staffId, NotificationTypeEnum type, string title, string body, string? dataJson, DateTimeOffset nowUtc, Guid? campaignId = null)
+        => Create(null, staffId, type, title, body, dataJson, nowUtc, campaignId);
 
-    private static Notification Create(Guid? userId, Guid? staffId, NotificationTypeEnum type, string title, string body, string? dataJson, DateTimeOffset nowUtc)
+    private static Notification Create(Guid? userId, Guid? staffId, NotificationTypeEnum type, string title, string body, string? dataJson, DateTimeOffset nowUtc, Guid? campaignId = null)
         => new()
         {
             UserId = userId,
             StaffId = staffId,
+            CampaignId = campaignId,
             Type = type,
             Title = title,
             Body = body,

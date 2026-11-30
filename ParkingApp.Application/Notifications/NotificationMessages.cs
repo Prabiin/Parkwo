@@ -67,10 +67,31 @@ public static class NotificationMessages
         $"Your booking at {facilityName} starts at {LocalTime.FormatTime(booking.StartsAtUtc)}. Have your pass ready at the gate.",
         BookingData(booking));
 
-    public static NotificationMessage BookingEndingSoon(Booking booking, string facilityName) => new(
+    public static NotificationMessage BookingEndingSoon(Booking booking, string facilityName, int minutesRemaining) => new(
         NotificationTypeEnum.BookingEndingSoon,
         "Your parking time is almost up",
-        $"Your paid time at {facilityName} ends at {LocalTime.FormatTime(booking.EndsAtUtc)}. Staying longer adds an overstay charge.",
+        $"Your paid time at {facilityName} ends in {minutesRemaining} minute(s) at {LocalTime.FormatTime(booking.EndsAtUtc)}. Staying longer adds an overstay charge.",
+        new Dictionary<string, string>(BookingData(booking)) { ["minutesRemaining"] = minutesRemaining.ToString() });
+
+    public static NotificationMessage BookingTimeEnded(Booking booking, string facilityName, int graceMinutes) => new(
+        NotificationTypeEnum.BookingTimeEnded,
+        "Your parking time has ended",
+        $"Your paid time at {facilityName} ended at {LocalTime.FormatTime(booking.EndsAtUtc)}. " +
+        (graceMinutes > 0
+            ? $"Overstay charges start after a {graceMinutes}-minute grace period."
+            : "Overstay charges may now apply."),
+        BookingData(booking));
+
+    public static NotificationMessage BookingCancelled(Booking booking, string facilityName) => new(
+        NotificationTypeEnum.BookingCancelled,
+        "Booking cancelled",
+        $"Your booking at {facilityName} for {Window(booking)} was cancelled.",
+        BookingData(booking));
+
+    public static NotificationMessage OverstayPaid(Booking booking, string facilityName, long amountPaisa) => new(
+        NotificationTypeEnum.OverstayPaid,
+        "Overstay paid",
+        $"Your {Npr(amountPaisa)} overstay payment for {facilityName} is settled. Thank you.",
         BookingData(booking));
 
     public static NotificationMessage LicenseReviewed(DrivingLicense license, ApprovalStatusEnum status, string? reason) => new(
@@ -108,6 +129,55 @@ public static class NotificationMessages
         "Rider arriving",
         $"{(string.IsNullOrWhiteSpace(riderName) ? "A rider" : riderName)} ({Plate(booking, plate)}) is due at {LocalTime.FormatTime(booking.StartsAtUtc)}.",
         BookingData(booking));
+
+    // ---- Submissions and status changes ----------------------------------
+
+    public static NotificationMessage OrganizationSubmitted(Organization organization) => new(
+        NotificationTypeEnum.OrganizationSubmitted,
+        "Organization submitted",
+        $"Your organization {organization.Name} was submitted for review. We'll let you know the decision.",
+        new Dictionary<string, string> { ["organizationId"] = organization.Id.ToString() });
+
+    public static NotificationMessage ProviderSubmitted(ParkingProvider provider) => new(
+        NotificationTypeEnum.ProviderSubmitted,
+        "Provider registered",
+        "Your parking provider was registered. Add your facilities and we'll review them before they go live.",
+        new Dictionary<string, string> { ["providerId"] = provider.Id.ToString() });
+
+    public static NotificationMessage FacilitySubmitted(ParkingFacility facility) => new(
+        NotificationTypeEnum.FacilitySubmitted,
+        "Facility submitted for review",
+        $"Your parking {facility.Name} was submitted. Riders will see it once our team verifies it.",
+        new Dictionary<string, string> { ["facilityId"] = facility.Id.ToString() });
+
+    public static NotificationMessage LicenseSubmitted(DrivingLicense license) => new(
+        NotificationTypeEnum.LicenseSubmitted,
+        "License submitted",
+        $"Your driving license {license.LicenseNumber} was submitted for review.",
+        new Dictionary<string, string> { ["licenseId"] = license.Id.ToString() });
+
+    public static NotificationMessage WithdrawalRequested(WithdrawalRequest withdrawal) => new(
+        NotificationTypeEnum.WithdrawalRequested,
+        "Withdrawal requested",
+        $"Your withdrawal of NPR {withdrawal.NetPayoutNpr:0.##} was received and is awaiting review.",
+        WithdrawalData(withdrawal));
+
+    public static NotificationMessage WithdrawalCancelled(WithdrawalRequest withdrawal) => new(
+        NotificationTypeEnum.WithdrawalCancelled,
+        "Withdrawal cancelled",
+        $"Your withdrawal of NPR {withdrawal.NetPayoutNpr:0.##} was cancelled.",
+        WithdrawalData(withdrawal));
+
+    public static NotificationMessage Promotion(string title, string body, string? dataJson, Guid campaignId) => new(
+        NotificationTypeEnum.Promotion,
+        title,
+        body,
+        new Dictionary<string, string>(string.IsNullOrWhiteSpace(dataJson)
+            ? new Dictionary<string, string>()
+            : System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, string>>(dataJson) ?? new Dictionary<string, string>())
+        {
+            ["campaignId"] = campaignId.ToString()
+        });
 
     // ---- Parking owner ---------------------------------------------------
 

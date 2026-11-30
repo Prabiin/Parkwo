@@ -105,6 +105,15 @@ public class BackOfficeMenuActionConfiguration : IEntityTypeConfiguration<BackOf
     private static readonly Guid ActionSettingsViewId = new("63e993c1-a36a-4ad9-a083-502417a38f2a");
     private static readonly Guid ActionSettingsEditId = new("79cf45f4-97f7-4ce4-a97e-020bc299ad98");
 
+    // BackOffice notification campaigns (broadcast, including promotions).
+    private static readonly Guid ActionNotificationsListId = new("c8a4e1d2-5f0b-4c37-9b6e-3d1a7f2c8e94");
+    private static readonly Guid ActionNotificationsViewId = new("d9b5f2e3-60ac-4d48-8c7f-4e2b809d3fa5");
+    private static readonly Guid ActionNotificationsAddId = new("ea6c03f4-71bd-4e59-9d80-5f3c91a4e0b6");
+    private static readonly Guid ActionNotificationsEditId = new("fb7d1405-82ce-4f60-8e91-604da2b5f1c7");
+
+    private static readonly Guid ActionSmsOtpViewId = new("8b2d3e4f-5061-4c72-9d83-a4e5f6071829");
+    private static readonly Guid ActionSmsOtpAddId = new("9c3e4f50-6172-4d83-ae94-b5f607182930");
+
     private static readonly DateTimeOffset SeedTime = new(1970, 1, 1, 0, 0, 0, TimeSpan.Zero);
 
     public void Configure(EntityTypeBuilder<BackOfficeMenuAction> builder)
@@ -818,7 +827,13 @@ public class BackOfficeMenuActionConfiguration : IEntityTypeConfiguration<BackOf
             Seed(ActionAuditLogListId, "AuditLog", "List", "List Audit Log"),
             Seed(ActionAuditLogViewId, "AuditLog", "View", "View Audit Log Entry"),
             Seed(ActionSettingsViewId, "Settings", "View", "View Settings"),
-            Seed(ActionSettingsEditId, "Settings", "Edit", "Edit Settings"));
+            Seed(ActionSettingsEditId, "Settings", "Edit", "Edit Settings"),
+            Seed(ActionNotificationsListId, "Notifications", "List", "List Notification Campaigns"),
+            Seed(ActionNotificationsViewId, "Notifications", "View", "View Notification Campaign"),
+            Seed(ActionNotificationsAddId, "Notifications", "Add", "Create and Send Notification Campaigns"),
+            Seed(ActionNotificationsEditId, "Notifications", "Edit", "Cancel Notification Campaigns"),
+            Seed(ActionSmsOtpViewId, "SmsOtp", "View", "Check SMS status, balance and delivery reports"),
+            Seed(ActionSmsOtpAddId, "SmsOtp", "Add", "Send test SMS from BackOffice"));
     }
 
     private static BackOfficeMenuAction Seed(Guid id, string menuKey, string actionKey, string displayName)

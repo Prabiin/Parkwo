@@ -40,6 +40,8 @@ public class BackOfficeMenuConfiguration : IEntityTypeConfiguration<BackOfficeMe
     private static readonly Guid MenuComplaintsId = new("cd69a848-e120-4145-97f5-82d2fb2735e7");
     private static readonly Guid MenuAuditLogId = new("5534962f-7844-4782-9a99-ff28787aacd8");
     private static readonly Guid MenuSettingsId = new("84e39e05-07bd-4c3e-8c84-c9fa3f80bb1a");
+    private static readonly Guid MenuNotificationsId = new("b6f9e0d5-6c11-4b9f-9f2d-2e8a1c7b5a36");
+    private static readonly Guid MenuSmsOtpId = new("7a1c2d3e-4f50-4b61-8c72-93d4e5f60718");
 
     private static readonly DateTimeOffset SeedTime = new(1970, 1, 1, 0, 0, 0, TimeSpan.Zero);
 
@@ -273,7 +275,9 @@ public class BackOfficeMenuConfiguration : IEntityTypeConfiguration<BackOfficeMe
             Seed(MenuPromotionsId, "Promotions", "Promotions", "/promotions", "tag", 12),
             Seed(MenuComplaintsId, "Complaints", "Complaints", "/complaints", "flag", 13),
             Seed(MenuAuditLogId, "AuditLog", "Audit Log", "/audit-log", "history", 14),
-            Seed(MenuSettingsId, "Settings", "Settings", "/settings", "settings", 15));
+            Seed(MenuSettingsId, "Settings", "Settings", "/settings", "settings", 15),
+            Seed(MenuNotificationsId, "Notifications", "Notifications", "/notifications", "notification", 16),
+            Seed(MenuSmsOtpId, "SmsOtp", "SMS / OTP", "/sms-otp", "sms", 17));
     }
 
     private static BackOfficeMenu Seed(

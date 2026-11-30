@@ -35,6 +35,14 @@ builder.Services.AddSingleton(builder.Configuration.GetSection(NotificationDispa
                               ?? new NotificationDispatchJobOptions());
 builder.Services.AddHostedService<NotificationDispatchJob>();
 
+// BackOffice campaigns: resolve audiences into notification rows every
+// Jobs:CampaignDispatch:IntervalSeconds (default 30). Push delivery stays with
+// NotificationDispatchJob, which multicasts campaign rows in groups.
+builder.Services.AddScoped<CampaignDispatchService>();
+builder.Services.AddSingleton(builder.Configuration.GetSection(CampaignDispatchOptions.SectionName).Get<CampaignDispatchOptions>()
+                              ?? new CampaignDispatchOptions());
+builder.Services.AddHostedService<CampaignDispatchJob>();
+
 // Booking reminders ("starts soon", "rider arriving", "time almost up"): every minute.
 builder.Services.AddScoped<BookingReminderService>();
 builder.Services.AddSingleton(builder.Configuration.GetSection(BookingReminderOptions.SectionName).Get<BookingReminderOptions>()

@@ -5,6 +5,7 @@ using ParkingApp.Application.Common.Cqrs;
 using ParkingApp.Application.Common.Helpers;
 using ParkingApp.Application.Common.Interfaces;
 using ParkingApp.Application.Configuration;
+using ParkingApp.Application.Notifications;
 using ParkingApp.Application.ParkingProviders.Earnings;
 using ParkingApp.Domain;
 
@@ -22,7 +23,8 @@ public sealed record RequestWithdrawalCommand(Guid ProviderId)
 public sealed class RequestWithdrawalCommandHandler(
     IApplicationDbContext context,
     ICurrentUserService currentUser,
-    IOptions<PayoutSettings> payoutSettings)
+    IOptions<PayoutSettings> payoutSettings,
+    INotificationWriter notifications)
     : IRequestResultHandler<RequestWithdrawalCommand, Guid>
 {
     public async Task<Result<Guid>> Handle(RequestWithdrawalCommand request, CancellationToken cancellationToken = default)
@@ -65,6 +67,7 @@ public sealed class RequestWithdrawalCommandHandler(
             now);
 
         context.WithdrawalRequests.Add(withdrawal);
+        notifications.ToUser(userId.Value, NotificationMessages.WithdrawalRequested(withdrawal));
 
         try
         {

@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using ParkingApp.Application.Common;
 using ParkingApp.Application.Common.Cqrs;
 using ParkingApp.Application.Common.Interfaces;
+using ParkingApp.Application.Notifications;
 using ParkingApp.Domain;
 using ParkingApp.Domain.Common.Enums;
 
@@ -14,7 +15,10 @@ public sealed record CreateOrganizationCommand(
     string Address)
     : IRequestResult<CreateOrganizationCommand, Guid>;
 
-public sealed class CreateOrganizationCommandHandler(IApplicationDbContext context, ICurrentUserService currentUser)
+public sealed class CreateOrganizationCommandHandler(
+    IApplicationDbContext context,
+    ICurrentUserService currentUser,
+    INotificationWriter notifications)
     : IRequestResultHandler<CreateOrganizationCommand, Guid>
 {
     public async Task<Result<Guid>> Handle(CreateOrganizationCommand request, CancellationToken cancellationToken = default)
@@ -53,6 +57,8 @@ public sealed class CreateOrganizationCommandHandler(IApplicationDbContext conte
         };
 
         context.UserOrganizations.Add(membership);
+
+        notifications.ToUser(userId.Value, NotificationMessages.OrganizationSubmitted(organization));
         await context.SaveChangesAsync(cancellationToken);
 
         return Result<Guid>.Success(organization.Id);

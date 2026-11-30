@@ -3,6 +3,7 @@ using ParkingApp.Application.Common;
 using ParkingApp.Application.Common.Cqrs;
 using ParkingApp.Application.Common.Helpers;
 using ParkingApp.Application.Common.Interfaces;
+using ParkingApp.Application.Notifications;
 using ParkingApp.Domain.Common.Enums;
 
 namespace ParkingApp.Application.ParkingProviders.Commands.CancelWithdrawal;
@@ -14,7 +15,10 @@ namespace ParkingApp.Application.ParkingProviders.Commands.CancelWithdrawal;
 public sealed record CancelWithdrawalCommand(Guid ProviderId, Guid WithdrawalId)
     : IRequestResult<CancelWithdrawalCommand, Unit>;
 
-public sealed class CancelWithdrawalCommandHandler(IApplicationDbContext context, ICurrentUserService currentUser)
+public sealed class CancelWithdrawalCommandHandler(
+    IApplicationDbContext context,
+    ICurrentUserService currentUser,
+    INotificationWriter notifications)
     : IRequestResultHandler<CancelWithdrawalCommand, Unit>
 {
     public async Task<Result<Unit>> Handle(CancelWithdrawalCommand request, CancellationToken cancellationToken = default)
@@ -37,6 +41,7 @@ public sealed class CancelWithdrawalCommandHandler(IApplicationDbContext context
                 $"This withdrawal is {withdrawal.Status.ToDescription().ToLowerInvariant()} and can no longer be cancelled.", 409);
 
         withdrawal.Cancel(DateTimeOffset.UtcNow);
+        notifications.ToUser(userId.Value, NotificationMessages.WithdrawalCancelled(withdrawal));
 
         try
         {

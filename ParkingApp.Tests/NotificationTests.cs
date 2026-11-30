@@ -1,5 +1,7 @@
 using System.Text.Json;
+using ParkingApp.Application.Jobs.BookingReminders;
 using ParkingApp.Application.Notifications;
+using ParkingApp.Application.Notifications.Campaigns;
 using ParkingApp.Domain;
 using ParkingApp.Domain.Common.Enums;
 
@@ -117,6 +119,74 @@ public class NotificationTests
 
         Assert.Equal("License rejected", message.Title);
         Assert.Contains("Photo is blurry", message.Body);
+    }
+
+    [Fact]
+    public void Ending_reminders_fire_once_at_15_10_5_then_at_the_end_of_the_window()
+    {
+        var leads = new[] { 15, 10, 5 };
+
+        Assert.Equal(0, BookingReminderService.DueStage(20, leads));
+        Assert.Equal(1, BookingReminderService.DueStage(15, leads));
+        Assert.Equal(2, BookingReminderService.DueStage(10, leads));
+        Assert.Equal(3, BookingReminderService.DueStage(5, leads));
+        Assert.Equal(4, BookingReminderService.DueStage(-1, leads));
+    }
+
+    [Fact]
+    public void A_booking_never_revisits_an_earlier_ending_stage()
+    {
+        var booking = Booking.Create(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), VehicleTypeEnum.TwoWheeler,
+            Now, Now.AddHours(2), 40, 2, 8, 10);
+
+        booking.MarkEndReminderSent(3, Now);
+        booking.MarkEndReminderSent(2, Now.AddMinutes(1));
+
+        Assert.Equal(3, booking.EndReminderStage);
+        Assert.Equal(Now, booking.EndReminderSentAtUtc);
+    }
+
+    [Fact]
+    public void A_campaign_push_carries_the_campaign_id_and_its_deep_link_data()
+    {
+        var campaignId = Guid.NewGuid();
+        var message = NotificationMessages.Promotion("Weekend offer", "Save 20%", "{\"promoCode\":\"WEEK20\"}", campaignId);
+
+        Assert.Equal(NotificationTypeEnum.Promotion, message.Type);
+        Assert.Equal(campaignId.ToString(), message.Data!["campaignId"]);
+        Assert.Equal("WEEK20", message.Data["promoCode"]);
+
+        var json = NotificationWriter.Serialize(message);
+        Assert.Equal(campaignId.ToString(), JsonSerializer.Deserialize<Dictionary<string, string>>(json)!["campaignId"]);
+    }
+
+    [Fact]
+    public void A_scheduled_campaign_can_be_queued_now_but_a_sent_one_cannot_be_cancelled()
+    {
+        var campaign = NotificationCampaign.Create("t", "b", null, CampaignAudienceEnum.AllUsers, null,
+            Now.AddHours(1), Now, Guid.NewGuid());
+
+        Assert.Equal(CampaignStatusEnum.Scheduled, campaign.Status);
+
+        campaign.QueueNow(Now);
+        Assert.Equal(CampaignStatusEnum.Draft, campaign.Status);
+        Assert.Null(campaign.ScheduledAtUtc);
+
+        campaign.MarkSending(2, Now);
+        campaign.MarkSent(Now);
+        campaign.Cancel(Now);
+
+        Assert.Equal(CampaignStatusEnum.Sent, campaign.Status);
+    }
+
+    [Fact]
+    public void A_targeted_campaign_requires_explicit_recipient_ids()
+    {
+        var validator = new CreateNotificationCampaignCommandValidator();
+        var result = validator.Validate(new CreateNotificationCampaignCommand(
+            "t", "b", null, CampaignAudienceEnum.SelectedUsers, null, null));
+
+        Assert.Contains(result.Errors, e => e.PropertyName == "TargetIds");
     }
 
     private static DrivingLicense DrivingLicenseFor()

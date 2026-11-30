@@ -53,6 +53,7 @@ public sealed class FirebasePushSender : IPushSender
     {
         var success = 0;
         var invalid = new List<string>();
+        var tokenResults = new Dictionary<string, bool>();
         string? error = null;
 
         foreach (var chunk in tokens.Chunk(MaxTokensPerCall))
@@ -84,7 +85,9 @@ public sealed class FirebasePushSender : IPushSender
             }
             catch (FirebaseMessagingException ex)
             {
-                error = ex.Message;
+                error ??= ex.Message;
+                foreach (var token in chunk)
+                    tokenResults[token] = false;
                 continue;
             }
 
@@ -93,6 +96,8 @@ public sealed class FirebasePushSender : IPushSender
             for (var i = 0; i < response.Responses.Count; i++)
             {
                 var result = response.Responses[i];
+                tokenResults[chunk[i]] = result.IsSuccess;
+
                 if (result.IsSuccess)
                     continue;
 
@@ -103,7 +108,7 @@ public sealed class FirebasePushSender : IPushSender
             }
         }
 
-        return new PushSendResult(success, invalid, error);
+        return new PushSendResult(success, invalid, error, tokenResults);
     }
 
     /// <summary>The app was uninstalled, the token rotated, or it was never a valid token.</summary>
@@ -121,6 +126,7 @@ public sealed class ConsolePushSender(ILogger<ConsolePushSender> logger) : IPush
     {
         logger.LogInformation("[push → {Count} device(s)] {Title}: {Body} {@Data}",
             tokens.Count, message.Title, message.Body, message.Data);
-        return Task.FromResult(new PushSendResult(tokens.Count, [], null));
+        return Task.FromResult(new PushSendResult(tokens.Count, [], null,
+            tokens.Distinct().ToDictionary(t => t, _ => true)));
     }
 }

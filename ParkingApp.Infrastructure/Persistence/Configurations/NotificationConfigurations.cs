@@ -56,7 +56,35 @@ public class NotificationConfiguration : IEntityTypeConfiguration<Notification>
         builder.HasIndex(x => new { x.PushStatus, x.CreatedAtUtc })
             .HasFilter("\"PushStatus\" IN (1, 2)");
 
+        // Campaign fan-out and grouped multicast both key off this column.
+        builder.HasIndex(x => new { x.CampaignId, x.UserId });
+        builder.HasIndex(x => new { x.CampaignId, x.StaffId });
+
         builder.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
         builder.HasOne<Staff>().WithMany().HasForeignKey(x => x.StaffId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+public class NotificationCampaignConfiguration : IEntityTypeConfiguration<NotificationCampaign>
+{
+    public void Configure(EntityTypeBuilder<NotificationCampaign> builder)
+    {
+        builder.ToTable("NotificationCampaigns");
+
+        builder.HasKey(x => x.Id);
+
+        builder.Property(x => x.Title).IsRequired().HasMaxLength(NotificationCampaign.MaxTitleLength);
+        builder.Property(x => x.Body).IsRequired().HasMaxLength(NotificationCampaign.MaxBodyLength);
+        builder.Property(x => x.DataJson).HasColumnType("jsonb");
+        builder.Property(x => x.TargetIdsJson).HasColumnType("jsonb");
+        builder.Property(x => x.Audience).IsRequired();
+        builder.Property(x => x.Status).IsRequired();
+        builder.Property(x => x.Error).HasMaxLength(500);
+
+        // The job only looks at due, unclaimed campaigns.
+        builder.HasIndex(x => new { x.Status, x.ScheduledAtUtc });
+
+        // Postgres xmin, so a stale job cannot send the same campaign twice.
+        builder.Property(x => x.Version).IsRowVersion();
     }
 }

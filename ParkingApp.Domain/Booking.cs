@@ -393,16 +393,31 @@ public class Booking : AuditableEntity
 
     /// <summary>
     /// When the "starting soon" reminder (rider) and "arriving" alert (gate
-    /// staff) went out, and when the "ending soon" reminder went out. Stamped by
-    /// the reminder job so each is sent once, however often the job runs.
+    /// staff) went out. Stamped by the reminder job so each is sent once,
+    /// however often the job runs.
     /// </summary>
     public DateTimeOffset? StartReminderSentAtUtc { get; private set; }
+
+    /// <summary>
+    /// The furthest end-window reminder sent: 0 none, 1 = 15 minutes, 2 = 10,
+    /// 3 = 5, 4 = the paid time ended. Stamped in the same save as the
+    /// notification, so a stage cannot be sent twice and a booking created
+    /// inside the window skips the stages that were already missed.
+    /// </summary>
+    public int EndReminderStage { get; private set; }
 
     public DateTimeOffset? EndReminderSentAtUtc { get; private set; }
 
     public void MarkStartReminderSent(DateTimeOffset nowUtc) => StartReminderSentAtUtc = nowUtc;
 
-    public void MarkEndReminderSent(DateTimeOffset nowUtc) => EndReminderSentAtUtc = nowUtc;
+    public void MarkEndReminderSent(int stage, DateTimeOffset nowUtc)
+    {
+        if (stage <= EndReminderStage)
+            return;
+
+        EndReminderStage = stage;
+        EndReminderSentAtUtc = nowUtc;
+    }
 
     public void MarkRefunded()
     {

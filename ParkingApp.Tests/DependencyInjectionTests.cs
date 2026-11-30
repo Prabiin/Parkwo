@@ -3,10 +3,12 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Hosting;
+using ParkingApp.Application.Auth.Interfaces;
 using ParkingApp.Application.Common.Cqrs;
 using ParkingApp.Application.Common.Interfaces;
 using ParkingApp.Infrastructure;
 using ParkingApp.Infrastructure.Auth;
+using ParkingApp.Infrastructure.Sms;
 
 namespace ParkingApp.Tests;
 
@@ -147,7 +149,43 @@ public class DependencyInjectionTests
         Assert.Contains("Email:Provider", exception.Message);
     }
 
-    private static ServiceCollection BuildServices(Dictionary<string, string?>? overrides = null)
+    [Fact]
+    public void Production_requires_live_sms_credentials_before_the_app_starts()
+    {
+        var exception = Assert.Throws<InvalidOperationException>(
+            () => BuildServices(environmentName: Environments.Production));
+
+        Assert.Contains("Sms__NestSms__ApiKey", exception.Message);
+        Assert.Contains("Sms__NestSms__TemplateId", exception.Message);
+    }
+
+    [Fact]
+    public void Production_selects_the_nest_sms_otp_sender()
+    {
+        var services = BuildServices(new Dictionary<string, string?>
+        {
+            ["Sms:NestSms:ApiKey"] = "nsms_liv_test-key",
+            ["Sms:NestSms:TemplateId"] = "550e8400-e29b-41d4-a716-446655440000"
+        }, Environments.Production);
+
+        using var provider = services.BuildServiceProvider();
+
+        Assert.IsType<NestSmsOtpSender>(provider.GetRequiredService<IOtpSender>());
+    }
+
+    [Fact]
+    public void Development_keeps_the_console_sender_and_never_needs_live_sms_credentials()
+    {
+        var services = BuildServices();
+
+        using var provider = services.BuildServiceProvider();
+
+        Assert.IsType<ConsoleOtpSender>(provider.GetRequiredService<IOtpSender>());
+    }
+
+    private static ServiceCollection BuildServices(
+        Dictionary<string, string?>? overrides = null,
+        string environmentName = "Development")
     {
         var values = new Dictionary<string, string?>
         {
@@ -180,7 +218,7 @@ public class DependencyInjectionTests
         // does not, so the test host has to, or nothing that takes ILogger<T>
         // could be resolved here.
         services.AddLogging();
-        services.AddInfrastructure(configuration, new TestHostEnvironment());
+        services.AddInfrastructure(configuration, new TestHostEnvironment { EnvironmentName = environmentName });
 
         return services;
     }
