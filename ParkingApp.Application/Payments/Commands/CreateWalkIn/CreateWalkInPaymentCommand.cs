@@ -19,7 +19,8 @@ namespace ParkingApp.Application.Payments.Commands.CreateWalkIn;
 public sealed record CreateWalkInPaymentCommand(
     Guid BookingId,
     Guid FacilityId,
-    PaymentGatewayEnum Gateway)
+    PaymentGatewayEnum Gateway,
+    PaymentMethodEnum Method = PaymentMethodEnum.Online)
     : IRequestResult<CreateWalkInPaymentCommand, CreatePaymentResponse>;
 
 public sealed class CreateWalkInPaymentCommandHandler(
@@ -35,6 +36,17 @@ public sealed class CreateWalkInPaymentCommandHandler(
         var staffId = currentUser.StaffId;
         if (staffId is null)
             return Result<CreatePaymentResponse>.Failure("Authentication required.", 401);
+
+        if (!Enum.IsDefined(request.Method))
+            return Result<CreatePaymentResponse>.Failure("Invalid payment method.", 400);
+
+        var gateway = request.Method == PaymentMethodEnum.Cash
+            ? PaymentGatewayEnum.None
+            : request.Gateway;
+
+        if (request.Method == PaymentMethodEnum.Online
+            && (!Enum.IsDefined(gateway) || gateway == PaymentGatewayEnum.None))
+            return Result<CreatePaymentResponse>.Failure("Select an online payment gateway.", 400);
 
         if (!await GateAccess.CanScanAsync(context, staffId.Value, request.FacilityId, cancellationToken))
             return Result<CreatePaymentResponse>.Failure(
@@ -66,30 +78,51 @@ public sealed class CreateWalkInPaymentCommandHandler(
         var existing = await context.Payments
             .AsNoTracking()
             .Where(p => p.BookingId == booking.Id
-                        && p.Gateway == request.Gateway
+                        && p.Gateway == gateway
+                        && p.Method == request.Method
                         && p.Status == PaymentStatusEnum.Initiated)
             .OrderByDescending(p => p.CreatedAtUtc)
             .FirstOrDefaultAsync(cancellationToken);
 
-        if (existing is not null && existing.GatewayPaymentId is not null)
+        if (existing is not null
+            && (existing.GatewayPaymentId is not null || request.Method == PaymentMethodEnum.Cash))
             return Result<CreatePaymentResponse>.Failure(
                 "A payment for this walk-in is already in progress.", 409);
 
-        // No rider account: the charge is tied to the booking, and the walk-in
-        // snapshots travel to the gateway as the customer details.
         var payment = Payment.Create(
             booking.Id,
             null,
-            request.Gateway,
-            BookingPricing.ToPaisa(booking.TotalAmountNpr));
+            gateway,
+            BookingPricing.ToPaisa(booking.TotalAmountNpr),
+            request.Method);
 
         context.Payments.Add(payment);
         await context.SaveChangesAsync(cancellationToken);
 
-        IPaymentGateway gateway;
+        if (request.Method == PaymentMethodEnum.Cash)
+        {
+            return Result<CreatePaymentResponse>.Success(
+                new CreatePaymentResponse(
+                    payment.Id,
+                    payment.BookingId,
+                    payment.Gateway,
+                    payment.Method,
+                    payment.Method.ToDescription(),
+                    payment.Status,
+                    payment.Status.ToDescription(),
+                    PaymentHandoffModeEnum.Manual,
+                    PaymentHandoffModeEnum.Manual.ToDescription(),
+                    string.Empty,
+                    null,
+                    payment.AmountPaisa,
+                    payment.Currency,
+                    booking.HoldExpiresAtUtc));
+        }
+
+        IPaymentGateway paymentGateway;
         try
         {
-            gateway = PaymentGateways.Find(gateways, request.Gateway);
+            paymentGateway = PaymentGateways.Find(gateways, gateway);
         }
         catch (PaymentGatewayException ex)
         {
@@ -102,7 +135,7 @@ public sealed class CreateWalkInPaymentCommandHandler(
         PaymentHandoffRequest handoff;
         try
         {
-            handoff = await gateway.InitiateAsync(
+            handoff = await paymentGateway.InitiateAsync(
                 payment.Id.ToString(),
                 payment.AmountPaisa,
                 $"Walk-in parking {payment.BookingId:N}",
@@ -130,6 +163,8 @@ public sealed class CreateWalkInPaymentCommandHandler(
                 payment.Id,
                 payment.BookingId,
                 handoff.Gateway,
+                payment.Method,
+                payment.Method.ToDescription(),
                 payment.Status,
                 payment.Status.ToDescription(),
                 handoff.Mode,

@@ -14,14 +14,24 @@ namespace ParkingApp.Application.BackOffice.Queries.GetWithdrawals;
 public sealed record GetWithdrawalsQuery(WithdrawalStatusEnum? Status, int Page = 1, int PageSize = 20)
     : IRequestResult<GetWithdrawalsQuery, GetWithdrawalsResponse>;
 
-public sealed class GetWithdrawalsQueryHandler(IApplicationDbContext context)
+public sealed class GetWithdrawalsQueryHandler(IApplicationDbContext context, ICurrentUserService currentUser)
     : IRequestResultHandler<GetWithdrawalsQuery, GetWithdrawalsResponse>
 {
     public async Task<Result<GetWithdrawalsResponse>> Handle(
         GetWithdrawalsQuery request,
         CancellationToken cancellationToken = default)
     {
+        var scope = await BackOfficeUserScopeLoader.GetAsync(context, currentUser.UserId, cancellationToken);
+        if (scope is null)
+            return Result<GetWithdrawalsResponse>.Failure("Unauthorized.", 401);
+
         var query = context.WithdrawalRequests.AsNoTracking();
+        if (scope.AccountType == BackOfficeAccountTypeEnum.ClientUser)
+        {
+            if (scope.CustomerProviderId is null)
+                return Result<GetWithdrawalsResponse>.Failure("Client account is not linked to a provider.", 403);
+            query = query.Where(w => w.ProviderId == scope.CustomerProviderId);
+        }
 
         if (request.Status is { } status)
             query = query.Where(w => w.Status == status);

@@ -30,6 +30,14 @@ public sealed class UpdateParkingFacilityApprovalCommandHandler(
         if (facility is null)
             return Result<Unit>.Failure("Parking facility not found.", 404);
 
+        if (request.ApprovalStatus == ApprovalStatusEnum.Verified
+            && !await ApprovalActionGuard.CanApproveAsync(context, currentUser.UserId, "Facilities", cancellationToken))
+            return Result<Unit>.Failure("Approve permission required.", 403);
+
+        if (request.ApprovalStatus == ApprovalStatusEnum.Rejected
+            && !await ApprovalActionGuard.CanDeclineAsync(context, currentUser.UserId, "Facilities", cancellationToken))
+            return Result<Unit>.Failure("Decline permission required.", 403);
+
         if (!ApprovalTransitions.IsAllowed(facility.ApprovalStatus, request.ApprovalStatus))
             return Result<Unit>.Failure(
                 $"Cannot move facility from {facility.ApprovalStatus.ToDescription()} to {request.ApprovalStatus.ToDescription()}.", 400);

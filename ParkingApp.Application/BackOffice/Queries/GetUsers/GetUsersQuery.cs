@@ -3,12 +3,14 @@ using ParkingApp.Application.Common;
 using ParkingApp.Application.Common.Cqrs;
 using ParkingApp.Application.Common.Interfaces;
 using ParkingApp.Domain.BackOffice.Role;
+using ParkingApp.Domain.Common.Enums;
 
 namespace ParkingApp.Application.BackOffice.Queries.GetUsers;
 
 public sealed record GetUsersQuery(
     string? SearchTerm = null,
     bool? IsActive = null,
+    BackOfficeAccountTypeEnum? AccountType = null,
     int Page = 1,
     int PageSize = 20)
     : IRequestResult<GetUsersQuery, GetUsersResponse>;
@@ -36,6 +38,11 @@ public sealed class GetUsersQueryHandler(IApplicationDbContext context)
             query = query.Where(u => u.IsActive == request.IsActive.Value);
         }
 
+        if (request.AccountType.HasValue)
+        {
+            query = query.Where(u => u.AccountType == request.AccountType.Value);
+        }
+
         var totalCount = await query.CountAsync(cancellationToken);
 
         var users = await query
@@ -47,6 +54,8 @@ public sealed class GetUsersQueryHandler(IApplicationDbContext context)
                 u.UserName,
                 u.FullName,
                 u.Email,
+                u.AccountType,
+                u.CustomerProviderId,
                 u.UserRole != null && u.UserRole.Role != null
                     ? u.UserRole.Role.Name
                     : null,

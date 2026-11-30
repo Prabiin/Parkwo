@@ -22,6 +22,9 @@ public static class BackOfficeConstants
     /// </summary>
     public const string BackOfficePermissionClaim = "backoffice_perm";
 
+    public const string BackOfficeAccountTypeClaim = "backoffice_account_type";
+    public const string BackOfficeCustomerProviderIdClaim = "backoffice_customer_provider_id";
+
     /// <summary>
     /// SuperAdmin role name.
     /// </summary>

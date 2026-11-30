@@ -18,7 +18,8 @@ namespace ParkingApp.Application.Payments.Commands.CreateOverstay;
 /// </summary>
 public sealed record CreateOverstayPaymentCommand(
     Guid BookingId,
-    PaymentGatewayEnum Gateway)
+    PaymentGatewayEnum Gateway,
+    PaymentMethodEnum Method = PaymentMethodEnum.Online)
     : IRequestResult<CreateOverstayPaymentCommand, CreateOverstayPaymentResponse>;
 
 public sealed class CreateOverstayPaymentCommandHandler(
@@ -34,6 +35,17 @@ public sealed class CreateOverstayPaymentCommandHandler(
         var userId = currentUser.UserId;
         if (userId is null)
             return Result<CreateOverstayPaymentResponse>.Failure("Authentication required.", 401);
+
+        if (!Enum.IsDefined(request.Method))
+            return Result<CreateOverstayPaymentResponse>.Failure("Invalid payment method.", 400);
+
+        var gateway = request.Method == PaymentMethodEnum.Cash
+            ? PaymentGatewayEnum.None
+            : request.Gateway;
+
+        if (request.Method == PaymentMethodEnum.Online
+            && (!Enum.IsDefined(gateway) || gateway == PaymentGatewayEnum.None))
+            return Result<CreateOverstayPaymentResponse>.Failure("Select an online payment gateway.", 400);
 
         var booking = await context.Bookings
             .FirstOrDefaultAsync(b => b.Id == request.BookingId, cancellationToken);
@@ -63,25 +75,46 @@ public sealed class CreateOverstayPaymentCommandHandler(
 
         // Reuse a live attempt instead of stacking two charges. Abandoned ones
         // (failed, expired, cancelled) fall through so the rider can try again.
-        if (attempts.Any(p => p.Gateway == request.Gateway
+        if (attempts.Any(p => p.Gateway == gateway
                               && p.Status == PaymentStatusEnum.Initiated
-                              && p.GatewayPaymentId is not null))
+                              && (p.GatewayPaymentId is not null || request.Method == PaymentMethodEnum.Cash)))
             return Result<CreateOverstayPaymentResponse>.Failure(
                 "An overstay payment for this booking is already in progress.", 409);
 
         var payment = OverstayPayment.Create(
             booking.Id,
             userId.Value,
-            request.Gateway,
-            amountPaisa);
+            gateway,
+            amountPaisa,
+            request.Method);
 
         context.OverstayPayments.Add(payment);
         await context.SaveChangesAsync(cancellationToken);
 
-        IPaymentGateway gateway;
+        if (request.Method == PaymentMethodEnum.Cash)
+        {
+            return Result<CreateOverstayPaymentResponse>.Success(
+                new CreateOverstayPaymentResponse(
+                    payment.Id,
+                    payment.BookingId,
+                    payment.Gateway,
+                    payment.Method,
+                    payment.Method.ToDescription(),
+                    payment.Status,
+                    payment.Status.ToDescription(),
+                    PaymentHandoffModeEnum.Manual,
+                    PaymentHandoffModeEnum.Manual.ToDescription(),
+                    string.Empty,
+                    null,
+                    BookingPricing.ToNpr(payment.AmountPaisa),
+                    payment.Currency,
+                    booking.OverstayBillableHours ?? 1));
+        }
+
+        IPaymentGateway paymentGateway;
         try
         {
-            gateway = PaymentGateways.Find(gateways, request.Gateway);
+            paymentGateway = PaymentGateways.Find(gateways, gateway);
         }
         catch (PaymentGatewayException ex)
         {
@@ -100,7 +133,7 @@ public sealed class CreateOverstayPaymentCommandHandler(
         PaymentHandoffRequest handoff;
         try
         {
-            handoff = await gateway.InitiateAsync(
+            handoff = await paymentGateway.InitiateAsync(
                 payment.Id.ToString(),
                 payment.AmountPaisa,
                 $"Parking overstay for booking {payment.BookingId:N}",
@@ -128,6 +161,8 @@ public sealed class CreateOverstayPaymentCommandHandler(
                 payment.Id,
                 payment.BookingId,
                 handoff.Gateway,
+                payment.Method,
+                payment.Method.ToDescription(),
                 payment.Status,
                 payment.Status.ToDescription(),
                 handoff.Mode,

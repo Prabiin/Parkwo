@@ -1,5 +1,6 @@
 using ParkingApp.Domain.Common.Base;
 using ParkingApp.Domain.BackOffice.Role;
+using ParkingApp.Domain.Common.Enums;
 
 namespace ParkingApp.Domain;
 
@@ -19,6 +20,10 @@ public class BackOfficeUser : AuditableEntity
     public bool MustChangePassword { get; set; }
 
     public bool IsActive { get; set; } = true;
+
+    public BackOfficeAccountTypeEnum AccountType { get; set; } = BackOfficeAccountTypeEnum.ParkwoStaff;
+
+    public Guid? CustomerProviderId { get; set; }
 
     /// <summary>
     /// True once the account has been deleted. A BackOffice admin is soft

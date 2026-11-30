@@ -24,6 +24,8 @@ public sealed record LiveSpaceStatusResponse(
 public sealed record RevenuePeriodResponse(
     string Period,
     decimal GrossNpr,
+    decimal OnlineGrossNpr,
+    decimal CashGrossNpr,
     decimal PlatformFeeNpr,
     decimal ProviderEarningsNpr,
     int PaidBookings);

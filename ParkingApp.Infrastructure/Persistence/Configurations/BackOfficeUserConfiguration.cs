@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using ParkingApp.Domain;
+using ParkingApp.Domain.Common.Enums;
 
 namespace ParkingApp.Infrastructure.Persistence.Configurations;
 
@@ -43,6 +44,12 @@ public class BackOfficeUserConfiguration : IEntityTypeConfiguration<BackOfficeUs
             .IsRequired()
             .HasDefaultValue(false);
 
+        builder.Property(x => x.AccountType)
+            .IsRequired()
+            .HasDefaultValue(BackOfficeAccountTypeEnum.ParkwoStaff);
+
+        builder.Property(x => x.CustomerProviderId);
+
         builder.Property(x => x.LastLoginAtUtc);
 
         builder.Property(x => x.CreatedAtUtc)
@@ -74,6 +81,8 @@ public class BackOfficeUserConfiguration : IEntityTypeConfiguration<BackOfficeUs
                 PasswordHash = "100000.EBESExQVFhcYGRobHB0eHw==.u3Fyc5ZjygvMHMkQlV122zvEFBsQzs5gNbr5qrTujjk=",
                 MustChangePassword = false,
                 IsActive = true,
+                AccountType = BackOfficeAccountTypeEnum.ParkwoStaff,
+                CustomerProviderId = null,
                 IsDeleted = false,
                 CreatedAtUtc = SeedTime,
                 UpdatedAtUtc = null,

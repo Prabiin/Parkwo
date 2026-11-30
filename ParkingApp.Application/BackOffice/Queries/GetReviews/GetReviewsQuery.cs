@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using ParkingApp.Application.Common;
 using ParkingApp.Application.Common.Cqrs;
 using ParkingApp.Application.Common.Interfaces;
+using ParkingApp.Domain.Common.Enums;
 
 namespace ParkingApp.Application.BackOffice.Queries.GetReviews;
 
@@ -68,12 +69,22 @@ public sealed class GetReviewsQueryValidator : AbstractValidator<GetReviewsQuery
     }
 }
 
-public sealed class GetReviewsQueryHandler(IApplicationDbContext context)
+public sealed class GetReviewsQueryHandler(IApplicationDbContext context, ICurrentUserService currentUser)
     : IRequestResultHandler<GetReviewsQuery, GetReviewsResponse>
 {
     public async Task<Result<GetReviewsResponse>> Handle(GetReviewsQuery request, CancellationToken cancellationToken = default)
     {
+        var scope = await BackOfficeUserScopeLoader.GetAsync(context, currentUser.UserId, cancellationToken);
+        if (scope is null)
+            return Result<GetReviewsResponse>.Failure("Unauthorized.", 401);
+
         var query = context.ParkingFacilityReviews.AsNoTracking();
+        if (scope.AccountType == BackOfficeAccountTypeEnum.ClientUser)
+        {
+            if (scope.CustomerProviderId is null)
+                return Result<GetReviewsResponse>.Failure("Client account is not linked to a provider.", 403);
+            query = query.Where(r => r.Facility!.ProviderId == scope.CustomerProviderId);
+        }
 
         if (request.FacilityId is { } facilityId)
             query = query.Where(r => r.FacilityId == facilityId);
@@ -141,13 +152,24 @@ public sealed class GetReviewsQueryHandler(IApplicationDbContext context)
 public sealed record GetReviewByIdQuery(Guid ReviewId)
     : IRequestResult<GetReviewByIdQuery, ReviewListItemResponse>;
 
-public sealed class GetReviewByIdQueryHandler(IApplicationDbContext context)
+public sealed class GetReviewByIdQueryHandler(IApplicationDbContext context, ICurrentUserService currentUser)
     : IRequestResultHandler<GetReviewByIdQuery, ReviewListItemResponse>
 {
     public async Task<Result<ReviewListItemResponse>> Handle(GetReviewByIdQuery request, CancellationToken cancellationToken = default)
     {
-        var review = await context.ParkingFacilityReviews.AsNoTracking()
-            .Where(r => r.Id == request.ReviewId)
+        var scope = await BackOfficeUserScopeLoader.GetAsync(context, currentUser.UserId, cancellationToken);
+        if (scope is null)
+            return Result<ReviewListItemResponse>.Failure("Unauthorized.", 401);
+
+        var query = context.ParkingFacilityReviews.AsNoTracking().Where(r => r.Id == request.ReviewId);
+        if (scope.AccountType == BackOfficeAccountTypeEnum.ClientUser)
+        {
+            if (scope.CustomerProviderId is null)
+                return Result<ReviewListItemResponse>.Failure("Client account is not linked to a provider.", 403);
+            query = query.Where(r => r.Facility!.ProviderId == scope.CustomerProviderId);
+        }
+
+        var review = await query
             .Select(r => new ReviewListItemResponse(
                 r.Id,
                 r.FacilityId,

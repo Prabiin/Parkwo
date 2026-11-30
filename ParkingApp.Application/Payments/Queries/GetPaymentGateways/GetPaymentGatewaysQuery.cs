@@ -30,8 +30,20 @@ public sealed class GetPaymentGatewaysQueryHandler(
                 $"Pay with {g.ToDescription()}."))
             .ToList();
 
+        var methods = new List<PaymentMethodOption>();
+        if (options.Count > 0)
+            methods.Add(new PaymentMethodOption(
+                PaymentMethodEnum.Online,
+                PaymentMethodEnum.Online.ToDescription(),
+                "Pay online before arrival."));
+
+        methods.Add(new PaymentMethodOption(
+            PaymentMethodEnum.Cash,
+            PaymentMethodEnum.Cash.ToDescription(),
+            "Pay parkwo staff in cash and wait for confirmation."));
+
         return Task.FromResult(
             Result<GetPaymentGatewaysResponse>.Success(
-                new GetPaymentGatewaysResponse(options)));
+                new GetPaymentGatewaysResponse(options, methods)));
     }
 }

@@ -33,7 +33,11 @@ public class BackOfficeTokenService : IBackOfficeTokenService
             new(ClaimTypes.Name, user.UserName),
             new(ClaimTypes.Email, user.Email),
             new(ClaimTypes.Role, "BackOffice"),
+            new(BackOfficeConstants.BackOfficeAccountTypeClaim, ((int)user.AccountType).ToString()),
         };
+
+        if (user.CustomerProviderId.HasValue)
+            claims.Add(new Claim(BackOfficeConstants.BackOfficeCustomerProviderIdClaim, user.CustomerProviderId.Value.ToString()));
 
         // Add permissions as claims
         foreach (var perm in permissions)

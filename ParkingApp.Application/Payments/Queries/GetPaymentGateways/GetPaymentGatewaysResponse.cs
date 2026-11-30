@@ -11,6 +11,12 @@ public record PaymentGatewayOption(
     string Name,
     string Description);
 
+public record PaymentMethodOption(
+    PaymentMethodEnum Method,
+    string Name,
+    string Description);
+
 /// <summary>An empty Gateways list means no payment credentials are configured.</summary>
 public record GetPaymentGatewaysResponse(
-    IReadOnlyList<PaymentGatewayOption> Gateways);
+    IReadOnlyList<PaymentGatewayOption> Gateways,
+    IReadOnlyList<PaymentMethodOption>? Methods = null);

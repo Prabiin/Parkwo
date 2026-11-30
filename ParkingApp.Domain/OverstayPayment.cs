@@ -29,6 +29,7 @@ public class OverstayPayment : AuditableEntity
     public Guid? UserId { get; private set; }
 
     public PaymentGatewayEnum Gateway { get; private set; }
+    public PaymentMethodEnum Method { get; private set; }
     public PaymentStatusEnum Status { get; private set; }
 
     /// <summary>Snapshot of <see cref="Booking.OverstayAmountPaisa"/>. Never client-supplied.</summary>
@@ -60,13 +61,15 @@ public class OverstayPayment : AuditableEntity
         Guid bookingId,
         Guid? userId,
         PaymentGatewayEnum gateway,
-        long amountPaisa)
+        long amountPaisa,
+        PaymentMethodEnum method = PaymentMethodEnum.Online)
     {
         return new OverstayPayment
         {
             BookingId = bookingId,
             UserId = userId,
             Gateway = gateway,
+            Method = method,
             Status = PaymentStatusEnum.Initiated,
             AmountPaisa = amountPaisa,
             CreatedAtUtc = DateTimeOffset.UtcNow

@@ -85,8 +85,11 @@ public sealed class BackOfficeLoginCommandHandler(
                 user.UserName,
                 user.Email,
                 user.MustChangePassword,
+                user.AccountType,
+                user.CustomerProviderId,
                 menus,
                 permissions));
+
     }
 
     private async Task<(IReadOnlyList<BackOfficeMenuDto> menus, IReadOnlyList<string> permissions, bool isSuperAdmin)>

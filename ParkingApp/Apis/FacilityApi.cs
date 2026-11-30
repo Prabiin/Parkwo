@@ -7,6 +7,7 @@ using ParkingApp.Application.Common.Interfaces;
 using ParkingApp.Application.Configuration;
 using ParkingApp.Application.Facilities;
 using ParkingApp.Application.Facilities.Commands.Create;
+using ParkingApp.Application.Facilities.Queries.GetAllFacilityLocations;
 using ParkingApp.Application.Facilities.Commands.CreateReview;
 using ParkingApp.Application.Facilities.Commands.UpdateCapacity;
 using ParkingApp.Application.Facilities.Queries.GetFacilityAvailability;
@@ -31,6 +32,7 @@ public class FacilityApi : EndpointGroupBase
             .MapPost(CreateFacility, "", "")
             .MapGet(ListFacilities, "", "")
             .MapGet(ListNearbyFacilities, "nearby", "")
+            .MapGet(ListAllFacilityLocations, "locations", "")
             .MapGet(GetFacilityById, "{facilityId}", "")
             // Rider "View details": richer than the pin popup (description,
             // gallery, per-type rate) and Verified-only, so riders never see a
@@ -80,6 +82,11 @@ public class FacilityApi : EndpointGroupBase
         => await ExecuteQuery<GetNearbyFacilitiesQuery, GetNearbyFacilitiesResponse>(sender,
             new GetNearbyFacilitiesQuery(latitude, longitude, vehicleType, query),
             serviceProvider, cancellationToken);
+
+    private static async Task<IResult> ListAllFacilityLocations(ISender sender, IServiceProvider serviceProvider,
+        VehicleTypeEnum? vehicleType, bool? includeFree, string? query, CancellationToken cancellationToken)
+        => await ExecuteQuery<GetAllFacilityLocationsQuery, GetAllFacilityLocationsResponse>(sender,
+            new GetAllFacilityLocationsQuery(vehicleType, includeFree ?? true, query), serviceProvider, cancellationToken);
 
     private static async Task<IResult> GetFacilityAvailability(ISender sender, IServiceProvider serviceProvider,
         Guid facilityId, VehicleTypeEnum? vehicleType, DateOnly? date, DateTimeOffset? fromUtc, DateTimeOffset? toUtc,

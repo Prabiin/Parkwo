@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using ParkingApp.Domain.Common.Enums;
 
 namespace ParkingApp.Application.BackOffice.Commands.Login;
 
@@ -12,6 +13,8 @@ public record BackOfficeLoginResponse(
     string UserName,
     string Email,
     bool MustChangePassword,
+    BackOfficeAccountTypeEnum AccountType,
+    Guid? CustomerProviderId,
     IReadOnlyList<BackOfficeMenuDto> Menus,
     IReadOnlyList<string> Permissions);
 

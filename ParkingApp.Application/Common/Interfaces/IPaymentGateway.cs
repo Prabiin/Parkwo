@@ -16,7 +16,10 @@ public enum PaymentHandoffModeEnum
     DeepLink = 2,
 
     /// <summary>POST the fields in <see cref="PaymentHandoffRequest.FormFields"/> to <see cref="PaymentHandoffRequest.Payload"/>.</summary>
-    FormPost = 3
+    FormPost = 3,
+
+    /// <summary>No gateway handoff: the rider pays staff in cash and waits for confirmation.</summary>
+    Manual = 4
 }
 
 public sealed record PaymentHandoffRequest(

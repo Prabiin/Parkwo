@@ -1,3 +1,4 @@
+using ParkingApp.Api.Infrastructure;
 using ParkingApp.Application.BackOffice.Commands.UpdateApproval;
 using ParkingApp.Application.BackOffice.Queries.GetOrganizations;
 using ParkingApp.Application.Common;
@@ -11,8 +12,12 @@ public class BackOfficeOrganizationsApi : BackOfficeGroup
     {
         var group = app.MapGroup("backoffice");
 
-        group.MapGet("organizations", Organizations).RequireAuthorization(BackOfficePolicy);
-        group.MapPut("organizations/{organizationId}/approval", UpdateOrganizationApproval).RequireAuthorization(BackOfficePolicy);
+        group.MapGet("organizations", Organizations)
+            .RequireAuthorization(BackOfficePolicy)
+            .RequireBackOfficePermission("Organizations", "List");
+        group.MapPut("organizations/{organizationId}/approval", UpdateOrganizationApproval)
+            .RequireAuthorization(BackOfficePolicy)
+            .RequireBackOfficePermission("Organizations", "Approve", "Decline");
     }
 
     private static async Task<IResult> Organizations(ISender sender, IServiceProvider serviceProvider,

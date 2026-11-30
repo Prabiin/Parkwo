@@ -12,6 +12,8 @@ public record BookingTransaction(
     PaymentPurposeEnum Purpose,
     string PurposeDescription,
     PaymentGatewayEnum Gateway,
+    PaymentMethodEnum Method,
+    string MethodDescription,
     PaymentStatusEnum Status,
     string StatusDescription,
     decimal AmountNpr,

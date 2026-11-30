@@ -19,6 +19,7 @@ public sealed record PaymentListItemResponse(
     PaymentStatusEnum Status,
     string StatusDescription,
     PaymentGatewayEnum Gateway,
+    PaymentMethodEnum Method,
     long AmountPaisa,
     string Currency,
     string? GatewayPaymentId,
@@ -48,6 +49,8 @@ public sealed record PaymentSummaryResponse(
     int RefundedCount,
     int ManuallyVerifiedCount,
     long CollectedPaisa,
+    long CollectedOnlinePaisa,
+    long CollectedCashPaisa,
     long RefundedPaisa);
 
 public sealed record GetPaymentsResponse(
@@ -73,6 +76,7 @@ public sealed record GetPaymentsQuery(
     PaymentKind Kind,
     PaymentStatusEnum? Status,
     PaymentGatewayEnum? Gateway,
+    PaymentMethodEnum? Method,
     Guid? FacilityId,
     Guid? ProviderId,
     Guid? BookingId,
@@ -91,6 +95,7 @@ public sealed class GetPaymentsQueryValidator : AbstractValidator<GetPaymentsQue
         RuleFor(x => x.Kind).IsInEnum();
         RuleFor(x => x.Status).IsInEnum().When(x => x.Status.HasValue);
         RuleFor(x => x.Gateway).IsInEnum().When(x => x.Gateway.HasValue);
+        RuleFor(x => x.Method).IsInEnum().When(x => x.Method.HasValue);
         RuleFor(x => x.Search).MaximumLength(100);
         RuleFor(x => x.Page).GreaterThanOrEqualTo(1);
         RuleFor(x => x.PageSize).InclusiveBetween(1, 100);
@@ -100,17 +105,29 @@ public sealed class GetPaymentsQueryValidator : AbstractValidator<GetPaymentsQue
     }
 }
 
-public sealed class GetPaymentsQueryHandler(IApplicationDbContext context)
+public sealed class GetPaymentsQueryHandler(IApplicationDbContext context, ICurrentUserService currentUser)
     : IRequestResultHandler<GetPaymentsQuery, GetPaymentsResponse>
 {
     public async Task<Result<GetPaymentsResponse>> Handle(GetPaymentsQuery request, CancellationToken cancellationToken = default)
     {
+        var scope = await BackOfficeUserScopeLoader.GetAsync(context, currentUser.UserId, cancellationToken);
+        if (scope is null)
+            return Result<GetPaymentsResponse>.Failure("Unauthorized.", 401);
+
         var query = PaymentRows.For(context, request.Kind);
+        if (scope.AccountType == BackOfficeAccountTypeEnum.ClientUser)
+        {
+            if (scope.CustomerProviderId is null)
+                return Result<GetPaymentsResponse>.Failure("Client account is not linked to a provider.", 403);
+            query = query.Where(p => p.ProviderId == scope.CustomerProviderId);
+        }
 
         if (request.Status is { } status)
             query = query.Where(p => p.Status == status);
         if (request.Gateway is { } gateway)
             query = query.Where(p => p.Gateway == gateway);
+        if (request.Method is { } method)
+            query = query.Where(p => p.Method == method);
         if (request.FacilityId is { } facilityId)
             query = query.Where(p => p.FacilityId == facilityId);
         if (request.ProviderId is { } providerId)
@@ -142,9 +159,11 @@ public sealed class GetPaymentsQueryHandler(IApplicationDbContext context)
                 g.Count(p => p.Status == PaymentStatusEnum.Refunded),
                 g.Count(p => p.VerifiedManuallyByStaffId != null),
                 g.Where(p => p.Status == PaymentStatusEnum.Completed).Sum(p => p.AmountPaisa),
+                g.Where(p => p.Status == PaymentStatusEnum.Completed && p.Method == PaymentMethodEnum.Online).Sum(p => p.AmountPaisa),
+                g.Where(p => p.Status == PaymentStatusEnum.Completed && p.Method == PaymentMethodEnum.Cash).Sum(p => p.AmountPaisa),
                 g.Where(p => p.Status == PaymentStatusEnum.Refunded).Sum(p => p.AmountPaisa)))
             .FirstOrDefaultAsync(cancellationToken)
-            ?? new PaymentSummaryResponse(0, 0, 0, 0, 0, 0, 0);
+            ?? new PaymentSummaryResponse(0, 0, 0, 0, 0, 0, 0, 0, 0);
 
         var rows = await query
             .OrderByDescending(p => p.CreatedAtUtc)
@@ -161,13 +180,24 @@ public sealed class GetPaymentsQueryHandler(IApplicationDbContext context)
 public sealed record GetPaymentByIdQuery(PaymentKind Kind, Guid PaymentId)
     : IRequestResult<GetPaymentByIdQuery, GetPaymentByIdResponse>;
 
-public sealed class GetPaymentByIdQueryHandler(IApplicationDbContext context)
+public sealed class GetPaymentByIdQueryHandler(IApplicationDbContext context, ICurrentUserService currentUser)
     : IRequestResultHandler<GetPaymentByIdQuery, GetPaymentByIdResponse>
 {
     public async Task<Result<GetPaymentByIdResponse>> Handle(GetPaymentByIdQuery request, CancellationToken cancellationToken = default)
     {
-        var row = await PaymentRows.For(context, request.Kind)
-            .FirstOrDefaultAsync(p => p.Id == request.PaymentId, cancellationToken);
+        var scope = await BackOfficeUserScopeLoader.GetAsync(context, currentUser.UserId, cancellationToken);
+        if (scope is null)
+            return Result<GetPaymentByIdResponse>.Failure("Unauthorized.", 401);
+
+        var query = PaymentRows.For(context, request.Kind);
+        if (scope.AccountType == BackOfficeAccountTypeEnum.ClientUser)
+        {
+            if (scope.CustomerProviderId is null)
+                return Result<GetPaymentByIdResponse>.Failure("Client account is not linked to a provider.", 403);
+            query = query.Where(p => p.ProviderId == scope.CustomerProviderId);
+        }
+
+        var row = await query.FirstOrDefaultAsync(p => p.Id == request.PaymentId, cancellationToken);
 
         if (row is null)
             return Result<GetPaymentByIdResponse>.Failure("Payment not found.", 404);
@@ -201,6 +231,7 @@ internal static class PaymentRows
                 Id = p.Id,
                 Status = p.Status,
                 Gateway = p.Gateway,
+                Method = p.Method,
                 AmountPaisa = p.AmountPaisa,
                 Currency = p.Currency,
                 GatewayPaymentId = p.GatewayPaymentId,
@@ -225,6 +256,7 @@ internal static class PaymentRows
                 Id = p.Id,
                 Status = p.Status,
                 Gateway = p.Gateway,
+                Method = p.Method,
                 AmountPaisa = p.AmountPaisa,
                 Currency = p.Currency,
                 GatewayPaymentId = p.GatewayPaymentId,
@@ -246,7 +278,7 @@ internal static class PaymentRows
             });
 
     public static PaymentListItemResponse ToResponse(PaymentRow p) => new(
-        p.Id, p.Status, p.Status.ToDescription(), p.Gateway, p.AmountPaisa, p.Currency,
+        p.Id, p.Status, p.Status.ToDescription(), p.Gateway, p.Method, p.AmountPaisa, p.Currency,
         p.GatewayPaymentId, p.GatewayTransactionId, p.PaidAtUtc, p.FailureReason,
         p.VerifiedManuallyByStaffId != null, p.BookingId, p.IsWalkInBooking, p.FacilityId,
         p.FacilityName, p.ProviderId, p.UserId, p.RiderName, p.RiderPhone, p.CreatedAtUtc);
@@ -257,6 +289,7 @@ internal sealed class PaymentRow
     public Guid Id { get; init; }
     public PaymentStatusEnum Status { get; init; }
     public PaymentGatewayEnum Gateway { get; init; }
+    public PaymentMethodEnum Method { get; init; }
     public long AmountPaisa { get; init; }
     public string Currency { get; init; } = default!;
     public string? GatewayPaymentId { get; init; }

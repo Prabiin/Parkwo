@@ -9,6 +9,7 @@ using ParkingApp.Application.Common.Helpers;
 using ParkingApp.Application.Common.Interfaces;
 using ParkingApp.Domain;
 using ParkingApp.Domain.BackOffice.Role;
+using ParkingApp.Domain.Common.Enums;
 
 namespace ParkingApp.Application.BackOffice.Commands.CreateUser;
 
@@ -23,7 +24,9 @@ public sealed record CreateUserCommand(
     string UserName,
     string FullName,
     string Email,
-    Guid RoleId)
+    Guid RoleId,
+    BackOfficeAccountTypeEnum AccountType = BackOfficeAccountTypeEnum.ParkwoStaff,
+    Guid? CustomerProviderId = null)
     : IRequestResult<CreateUserCommand, CreateUserResponse>;
 
 public sealed class CreateUserCommandValidator : AbstractValidator<CreateUserCommand>
@@ -45,6 +48,17 @@ public sealed class CreateUserCommandValidator : AbstractValidator<CreateUserCom
 
         RuleFor(x => x.RoleId)
             .NotEmpty();
+
+        RuleFor(x => x.AccountType)
+            .IsInEnum();
+
+        RuleFor(x => x.CustomerProviderId)
+            .NotEmpty()
+            .When(x => x.AccountType == BackOfficeAccountTypeEnum.ClientUser);
+
+        RuleFor(x => x.CustomerProviderId)
+            .Null()
+            .When(x => x.AccountType == BackOfficeAccountTypeEnum.ParkwoStaff);
     }
 }
 
@@ -88,10 +102,22 @@ public sealed class CreateUserCommandHandler(
         if (role is null)
             return Result<CreateUserResponse>.Failure("Invalid role ID.", 400);
 
-        if (role.IsDeleted)
+                if (role.IsDeleted)
             return Result<CreateUserResponse>.Failure("This role has been deleted and cannot be assigned.", 400);
 
-        var password = PasswordGenerator.Generate();
+        if (request.AccountType == BackOfficeAccountTypeEnum.ClientUser
+            && !await context.ParkingProviders.AnyAsync(p => p.Id == request.CustomerProviderId, cancellationToken))
+        {
+            return Result<CreateUserResponse>.Failure("Invalid client provider ID.", 400);
+        }
+
+        var roleGuard = await BackOfficeClientPermissionGuard.ValidateRoleForAccountAsync(
+            context, request.RoleId, request.AccountType, cancellationToken);
+        if (roleGuard is not null)
+            return Result<CreateUserResponse>.Failure(roleGuard.Error!, roleGuard.StatusCode);
+
+        var password
+ = PasswordGenerator.Generate();
 
         var user = new BackOfficeUser
         {
@@ -99,9 +125,14 @@ public sealed class CreateUserCommandHandler(
             FullName = request.FullName.Trim(),
             Email = normalizedEmail,
             PasswordHash = passwordHasher.Hash(password),
-            MustChangePassword = true,
+                        MustChangePassword = true,
             IsActive = true,
-            CreatedAtUtc = DateTimeOffset.UtcNow,
+            AccountType = request.AccountType,
+            CustomerProviderId = request.AccountType == BackOfficeAccountTypeEnum.ClientUser
+                ? request.CustomerProviderId
+                : null,
+            CreatedAtUtc
+ = DateTimeOffset.UtcNow,
             CreatedBy = currentUser.UserId
         };
 

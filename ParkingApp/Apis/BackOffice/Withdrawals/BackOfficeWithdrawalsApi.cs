@@ -32,11 +32,11 @@ public class BackOfficeWithdrawalsApi : BackOfficeGroup
 
         group.MapPut("withdrawals/{withdrawalId:guid}/approve", Approve)
             .RequireAuthorization(BackOfficePolicy)
-            .RequireBackOfficePermission("Withdrawals", "Edit");
+            .RequireBackOfficePermission("Withdrawals", "Approve");
 
         group.MapPut("withdrawals/{withdrawalId:guid}/reject", Reject)
             .RequireAuthorization(BackOfficePolicy)
-            .RequireBackOfficePermission("Withdrawals", "Edit");
+            .RequireBackOfficePermission("Withdrawals", "Decline");
 
         group.MapPut("withdrawals/{withdrawalId:guid}/mark-paid", MarkPaid)
             .RequireAuthorization(BackOfficePolicy)

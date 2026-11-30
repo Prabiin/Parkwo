@@ -11,7 +11,9 @@ public sealed record EarningsBreakdown(
     decimal BookingRevenueNpr,
     decimal OverstayRevenueNpr,
     decimal PlatformFeeNpr,
-    int PaidBookings)
+    int PaidBookings,
+    decimal OnlineRevenueNpr = 0m,
+    decimal CashRevenueNpr = 0m)
 {
     /// <summary>What the owner earned: bookings − Parkwo's fee + overstay.</summary>
     public decimal EarningsNpr => BookingRevenueNpr - PlatformFeeNpr + OverstayRevenueNpr;
@@ -53,12 +55,26 @@ public static class ProviderEarnings
         var platformFee = await prepaid.SumAsync(p => (decimal?)p.Booking!.PlatformFeeNpr, cancellationToken) ?? 0m;
         var paidBookings = await prepaid.Select(p => p.BookingId).Distinct().CountAsync(cancellationToken);
         var overstayPaisa = await overstay.SumAsync(p => (long?)p.AmountPaisa, cancellationToken) ?? 0;
+        var prepaidOnlinePaisa = await prepaid
+            .Where(p => p.Method == PaymentMethodEnum.Online)
+            .SumAsync(p => (long?)p.AmountPaisa, cancellationToken) ?? 0;
+        var prepaidCashPaisa = await prepaid
+            .Where(p => p.Method == PaymentMethodEnum.Cash)
+            .SumAsync(p => (long?)p.AmountPaisa, cancellationToken) ?? 0;
+        var overstayOnlinePaisa = await overstay
+            .Where(p => p.Method == PaymentMethodEnum.Online)
+            .SumAsync(p => (long?)p.AmountPaisa, cancellationToken) ?? 0;
+        var overstayCashPaisa = await overstay
+            .Where(p => p.Method == PaymentMethodEnum.Cash)
+            .SumAsync(p => (long?)p.AmountPaisa, cancellationToken) ?? 0;
 
         return new EarningsBreakdown(
             BookingPricing.ToNpr(prepaidPaisa),
             BookingPricing.ToNpr(overstayPaisa),
             platformFee,
-            paidBookings);
+            paidBookings,
+            BookingPricing.ToNpr(prepaidOnlinePaisa + overstayOnlinePaisa),
+            BookingPricing.ToNpr(prepaidCashPaisa + overstayCashPaisa));
     }
 
     /// <summary>

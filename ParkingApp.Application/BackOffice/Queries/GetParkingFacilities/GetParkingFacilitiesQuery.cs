@@ -9,14 +9,25 @@ namespace ParkingApp.Application.BackOffice.Queries.GetParkingFacilities;
 public sealed record GetParkingFacilitiesQuery(ApprovalStatusEnum? ApprovalStatus)
     : IRequestResult<GetParkingFacilitiesQuery, GetParkingFacilitiesResponse>;
 
-public sealed class GetParkingFacilitiesQueryHandler(IApplicationDbContext context)
+public sealed class GetParkingFacilitiesQueryHandler(IApplicationDbContext context, ICurrentUserService currentUser)
     : IRequestResultHandler<GetParkingFacilitiesQuery, GetParkingFacilitiesResponse>
 {
     public async Task<Result<GetParkingFacilitiesResponse>> Handle(
         GetParkingFacilitiesQuery request,
         CancellationToken cancellationToken = default)
     {
+        var scope = await BackOfficeUserScopeLoader.GetAsync(context, currentUser.UserId, cancellationToken);
+        if (scope is null)
+            return Result<GetParkingFacilitiesResponse>.Failure("Unauthorized.", 401);
+
         var query = context.ParkingFacilities.AsNoTracking();
+
+        if (scope.AccountType == BackOfficeAccountTypeEnum.ClientUser)
+        {
+            if (scope.CustomerProviderId is null)
+                return Result<GetParkingFacilitiesResponse>.Failure("Client account is not linked to a provider.", 403);
+            query = query.Where(f => f.ProviderId == scope.CustomerProviderId);
+        }
 
         if (request.ApprovalStatus.HasValue)
         {

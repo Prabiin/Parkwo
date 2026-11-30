@@ -29,4 +29,23 @@ public static class PaymentCompletion
 
         return true;
     }
+
+    public static bool TryConfirmManually(
+        Booking booking,
+        Payment payment,
+        Guid staffId)
+    {
+        if (booking.Status == BookingStatusEnum.Confirmed
+            || booking.Status == BookingStatusEnum.Active
+            || booking.Status == BookingStatusEnum.Completed)
+            return false;
+
+        if (!BookingTransitions.IsAllowed(booking.Status, BookingStatusEnum.Confirmed))
+            return false;
+
+        payment.MarkManuallyVerified(staffId);
+        booking.Confirm();
+
+        return true;
+    }
 }

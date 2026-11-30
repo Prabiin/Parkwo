@@ -40,6 +40,8 @@ public sealed class GetUserByIdQueryHandler(IApplicationDbContext context)
                 user.UserName,
                 user.FullName,
                 user.Email,
+                user.AccountType,
+                user.CustomerProviderId,
                 user.IsActive,
                 user.MustChangePassword,
                 user.LastLoginAtUtc,

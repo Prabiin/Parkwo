@@ -34,6 +34,9 @@ public sealed class RejectWithdrawalCommandHandler(
         if (withdrawal is null)
             return Result<Unit>.Failure("Withdrawal not found.", 404);
 
+        if (!await ParkingApp.Application.BackOffice.Commands.UpdateApproval.ApprovalActionGuard.CanDeclineAsync(context, currentUser.UserId, "Withdrawals", cancellationToken))
+            return Result<Unit>.Failure("Decline permission required.", 403);
+
         if (withdrawal.Status != WithdrawalStatusEnum.Requested)
             return Result<Unit>.Failure($"Only a requested withdrawal can be rejected; this one is {withdrawal.Status}.", 409);
 

@@ -5,6 +5,7 @@ using ParkingApp.Application.Common;
 using ParkingApp.Application.Common.Cqrs;
 using ParkingApp.Application.Common.Interfaces;
 using ParkingApp.Domain.BackOffice.Role;
+using ParkingApp.Domain.Common.Enums;
 
 namespace ParkingApp.Application.BackOffice.Commands.UpdateUser;
 
@@ -14,7 +15,9 @@ public sealed record UpdateUserCommand(
     string? FullName,
     string? Email,
     bool? IsActive,
-    Guid? RoleId)
+    Guid? RoleId,
+    BackOfficeAccountTypeEnum? AccountType,
+    Guid? CustomerProviderId)
     : IRequestResult<UpdateUserCommand, Unit>;
 
 public sealed class UpdateUserCommandValidator : AbstractValidator<UpdateUserCommand>
@@ -40,6 +43,18 @@ public sealed class UpdateUserCommandValidator : AbstractValidator<UpdateUserCom
         RuleFor(x => x.RoleId)
             .NotEmpty()
             .When(x => x.RoleId.HasValue);
+
+        RuleFor(x => x.AccountType)
+            .IsInEnum()
+            .When(x => x.AccountType.HasValue);
+
+        RuleFor(x => x.CustomerProviderId)
+            .NotEmpty()
+            .When(x => x.AccountType == BackOfficeAccountTypeEnum.ClientUser);
+
+        RuleFor(x => x.CustomerProviderId)
+            .Null()
+            .When(x => x.AccountType == BackOfficeAccountTypeEnum.ParkwoStaff);
     }
 }
 
@@ -96,6 +111,41 @@ public sealed class UpdateUserCommandHandler(
         if (request.IsActive.HasValue)
         {
             user.IsActive = request.IsActive.Value;
+        }
+
+        var targetAccountType = request.AccountType ?? user.AccountType;
+        var targetCustomerProviderId = request.AccountType.HasValue
+            ? (targetAccountType == BackOfficeAccountTypeEnum.ClientUser
+                ? request.CustomerProviderId ?? user.CustomerProviderId
+                : null)
+            : (targetAccountType == BackOfficeAccountTypeEnum.ClientUser
+                ? request.CustomerProviderId ?? user.CustomerProviderId
+                : user.CustomerProviderId);
+
+        if (targetAccountType == BackOfficeAccountTypeEnum.ClientUser)
+        {
+            if (targetCustomerProviderId is null || targetCustomerProviderId == Guid.Empty)
+                return Result<Unit>.Failure("Client users require a customer provider ID.", 400);
+
+            if (!await context.ParkingProviders.AnyAsync(p => p.Id == targetCustomerProviderId, cancellationToken))
+                return Result<Unit>.Failure("Invalid client provider ID.", 400);
+        }
+
+        var targetRoleId = request.RoleId ?? user.UserRole?.RoleId;
+        if (targetRoleId is not null)
+        {
+            var roleGuard = await BackOfficeClientPermissionGuard.ValidateRoleForAccountAsync(
+                context, targetRoleId.Value, targetAccountType, cancellationToken);
+            if (roleGuard is not null)
+                return Result<Unit>.Failure(roleGuard.Error!, roleGuard.StatusCode);
+        }
+
+        if (request.AccountType.HasValue || request.CustomerProviderId.HasValue)
+        {
+            user.AccountType = targetAccountType;
+            user.CustomerProviderId = targetAccountType == BackOfficeAccountTypeEnum.ClientUser
+                ? targetCustomerProviderId
+                : null;
         }
 
         // Update role if provided (1:1)

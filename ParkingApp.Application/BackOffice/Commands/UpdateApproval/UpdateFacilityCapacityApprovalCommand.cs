@@ -38,6 +38,14 @@ public sealed class UpdateFacilityCapacityApprovalCommandHandler(
             && facility.PendingLandAreaSqM is null)
             return Result<Unit>.Failure("No pending capacity change for this facility.", 400);
 
+        if (request.Approve
+            && !await ApprovalActionGuard.CanApproveAsync(context, currentUser.UserId, "Facilities", cancellationToken))
+            return Result<Unit>.Failure("Approve permission required.", 403);
+
+        if (!request.Approve
+            && !await ApprovalActionGuard.CanDeclineAsync(context, currentUser.UserId, "Facilities", cancellationToken))
+            return Result<Unit>.Failure("Decline permission required.", 403);
+
         if (request.Approve)
         {
             if (facility.PendingTwoWheelerOccupancy.HasValue)

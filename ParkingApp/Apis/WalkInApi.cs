@@ -8,6 +8,7 @@ using ParkingApp.Application.Bookings.Queries.GetWalkInPass;
 using ParkingApp.Application.Bookings.Queries.GetWalkIns;
 using ParkingApp.Application.Common;
 using ParkingApp.Application.Common.Cqrs;
+using ParkingApp.Application.Payments.Commands.CollectWalkInCash;
 using ParkingApp.Application.Payments.Commands.Create;
 using ParkingApp.Application.Payments.Commands.CreateOverstay;
 using ParkingApp.Application.Payments.Commands.CreateWalkIn;
@@ -42,6 +43,7 @@ public class WalkInApi : EndpointGroupBase
             .MapPost(InitiatePayment, "{bookingId}/pay", "")
             // The "rider paid, webhook is slow" override.
             .MapPost(VerifyPayment, "{bookingId}/verify-payment", "")
+            .MapPost(CollectCash, "{bookingId}/paid-by-cash", "")
             .MapPost(CompleteExit, "{bookingId}/exit", "")
             // Cleans a mistaken or finished walk-in off the board without
             // destroying its row or payment history.
@@ -93,6 +95,11 @@ public class WalkInApi : EndpointGroupBase
     private static async Task<IResult> VerifyPayment(ISender sender, IServiceProvider serviceProvider,
         Guid bookingId, VerifyWalkInPaymentCommand request, CancellationToken cancellationToken)
         => await ExecuteCommand<VerifyWalkInPaymentCommand, VerifyWalkInPaymentResponse>(sender,
+            request with { BookingId = bookingId }, serviceProvider, cancellationToken);
+
+    private static async Task<IResult> CollectCash(ISender sender, IServiceProvider serviceProvider,
+        Guid bookingId, CollectWalkInCashCommand request, CancellationToken cancellationToken)
+        => await ExecuteCommand<CollectWalkInCashCommand, GetBookingPassResponse>(sender,
             request with { BookingId = bookingId }, serviceProvider, cancellationToken);
 
     private static async Task<IResult> CompleteExit(ISender sender, IServiceProvider serviceProvider,

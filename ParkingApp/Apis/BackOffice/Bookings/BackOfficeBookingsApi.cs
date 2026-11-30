@@ -55,11 +55,11 @@ public class BackOfficeBookingsApi : BackOfficeGroup
             new GetBookingByIdQuery(bookingId), serviceProvider, cancellationToken);
 
     private static Task<IResult> ListPayments(ISender sender, IServiceProvider serviceProvider,
-        PaymentStatusEnum? status, PaymentGatewayEnum? gateway, Guid? facilityId, Guid? providerId,
-        Guid? bookingId, bool? verifiedManually, DateTimeOffset? fromUtc, DateTimeOffset? toUtc,
+        PaymentStatusEnum? status, PaymentGatewayEnum? gateway, PaymentMethodEnum? method,
+        Guid? facilityId, Guid? providerId, Guid? bookingId, bool? verifiedManually, DateTimeOffset? fromUtc, DateTimeOffset? toUtc,
         string? search, int? page, int? pageSize, CancellationToken cancellationToken)
         => ExecuteQuery<GetPaymentsQuery, GetPaymentsResponse>(sender,
-            new GetPaymentsQuery(PaymentKind.Booking, status, gateway, facilityId, providerId, bookingId,
+            new GetPaymentsQuery(PaymentKind.Booking, status, gateway, method, facilityId, providerId, bookingId,
                 verifiedManually, fromUtc, toUtc, search, page ?? 1, pageSize ?? 20),
             serviceProvider, cancellationToken);
 
@@ -69,11 +69,11 @@ public class BackOfficeBookingsApi : BackOfficeGroup
             new GetPaymentByIdQuery(PaymentKind.Booking, paymentId), serviceProvider, cancellationToken);
 
     private static Task<IResult> ListOverstayPayments(ISender sender, IServiceProvider serviceProvider,
-        PaymentStatusEnum? status, PaymentGatewayEnum? gateway, Guid? facilityId, Guid? providerId,
-        Guid? bookingId, bool? verifiedManually, DateTimeOffset? fromUtc, DateTimeOffset? toUtc,
+        PaymentStatusEnum? status, PaymentGatewayEnum? gateway, PaymentMethodEnum? method,
+        Guid? facilityId, Guid? providerId, Guid? bookingId, bool? verifiedManually, DateTimeOffset? fromUtc, DateTimeOffset? toUtc,
         string? search, int? page, int? pageSize, CancellationToken cancellationToken)
         => ExecuteQuery<GetPaymentsQuery, GetPaymentsResponse>(sender,
-            new GetPaymentsQuery(PaymentKind.Overstay, status, gateway, facilityId, providerId, bookingId,
+            new GetPaymentsQuery(PaymentKind.Overstay, status, gateway, method, facilityId, providerId, bookingId,
                 verifiedManually, fromUtc, toUtc, search, page ?? 1, pageSize ?? 20),
             serviceProvider, cancellationToken);
 

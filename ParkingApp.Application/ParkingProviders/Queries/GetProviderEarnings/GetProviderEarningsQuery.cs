@@ -73,6 +73,8 @@ public sealed class GetProviderEarningsQueryHandler(
                     e.OpenRequest.Status.ToDescription(),
                     e.OpenRequest.NetPayoutNpr,
                     e.OpenRequest.RequestedAtUtc,
-                    e.OpenRequest.Status == WithdrawalStatusEnum.Requested)));
+                    e.OpenRequest.Status == WithdrawalStatusEnum.Requested),
+            e.Available.OnlineRevenueNpr,
+            e.Available.CashRevenueNpr));
     }
 }

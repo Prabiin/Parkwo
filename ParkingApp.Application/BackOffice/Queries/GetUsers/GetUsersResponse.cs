@@ -1,3 +1,5 @@
+using ParkingApp.Domain.Common.Enums;
+
 namespace ParkingApp.Application.BackOffice.Queries.GetUsers;
 
 public record UserItemResponse(
@@ -5,6 +7,8 @@ public record UserItemResponse(
     string UserName,
     string FullName,
     string Email,
+    BackOfficeAccountTypeEnum AccountType,
+    Guid? CustomerProviderId,
     string? RoleName,
     bool IsActive,
     /// <summary>

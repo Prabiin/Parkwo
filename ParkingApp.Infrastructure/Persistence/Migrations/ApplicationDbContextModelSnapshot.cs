@@ -378,6 +378,16 @@ namespace ParkingApp.Infrastructure.Persistence.Migrations
                             Route = "/sms-otp",
                             SortOrder = 17,
                             Title = "SMS / OTP"
+                        },
+                        new
+                        {
+                            Id = new Guid("8b2d3e4f-5061-4d72-8e93-a4f5b6071829"),
+                            CreatedAtUtc = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Icon = "organization",
+                            Key = "Organizations",
+                            Route = "/organizations",
+                            SortOrder = 18,
+                            Title = "Organizations"
                         });
                 });
 
@@ -1200,6 +1210,96 @@ namespace ParkingApp.Infrastructure.Persistence.Migrations
                             DisplayName = "Send test SMS from BackOffice",
                             IsActive = true,
                             MenuKey = "SmsOtp"
+                        },
+                        new
+                        {
+                            Id = new Guid("ad4f5061-7283-4e94-bfa5-c60718293a41"),
+                            ActionKey = "Approve",
+                            CreatedAtUtc = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DisplayName = "Approve parking facility or capacity requests",
+                            IsActive = true,
+                            MenuKey = "Facilities"
+                        },
+                        new
+                        {
+                            Id = new Guid("be506172-8394-4fa5-0b6d-718293a4b52c"),
+                            ActionKey = "Decline",
+                            CreatedAtUtc = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DisplayName = "Decline parking facility or capacity requests",
+                            IsActive = true,
+                            MenuKey = "Facilities"
+                        },
+                        new
+                        {
+                            Id = new Guid("cf617283-94a5-40b6-1c7e-8293a4b5c63d"),
+                            ActionKey = "Approve",
+                            CreatedAtUtc = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DisplayName = "Approve driving licenses",
+                            IsActive = true,
+                            MenuKey = "Licenses"
+                        },
+                        new
+                        {
+                            Id = new Guid("d0728394-a5b6-41c7-2d8f-93a4b5c6d74e"),
+                            ActionKey = "Decline",
+                            CreatedAtUtc = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DisplayName = "Decline driving licenses",
+                            IsActive = true,
+                            MenuKey = "Licenses"
+                        },
+                        new
+                        {
+                            Id = new Guid("e18394a5-b6c7-42d8-3e90-a4b5c6d7e85f"),
+                            ActionKey = "Approve",
+                            CreatedAtUtc = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DisplayName = "Approve withdrawal requests",
+                            IsActive = true,
+                            MenuKey = "Withdrawals"
+                        },
+                        new
+                        {
+                            Id = new Guid("f294a5b6-c7d8-43e9-4f01-b5c6d7e8f960"),
+                            ActionKey = "Decline",
+                            CreatedAtUtc = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DisplayName = "Decline withdrawal requests",
+                            IsActive = true,
+                            MenuKey = "Withdrawals"
+                        },
+                        new
+                        {
+                            Id = new Guid("03a5b6c7-d8e9-440a-5012-c6d7e8f90171"),
+                            ActionKey = "List",
+                            CreatedAtUtc = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DisplayName = "List organizations",
+                            IsActive = true,
+                            MenuKey = "Organizations"
+                        },
+                        new
+                        {
+                            Id = new Guid("14b6c7d8-e9f0-451b-6123-d7e8f901a282"),
+                            ActionKey = "View",
+                            CreatedAtUtc = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DisplayName = "View organization details",
+                            IsActive = true,
+                            MenuKey = "Organizations"
+                        },
+                        new
+                        {
+                            Id = new Guid("25c7d8e9-f001-462c-7234-e8f901a2b393"),
+                            ActionKey = "Approve",
+                            CreatedAtUtc = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DisplayName = "Approve organizations",
+                            IsActive = true,
+                            MenuKey = "Organizations"
+                        },
+                        new
+                        {
+                            Id = new Guid("36d8e9f0-0112-473d-8345-f901a2b3c4a4"),
+                            ActionKey = "Decline",
+                            CreatedAtUtc = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DisplayName = "Decline organizations",
+                            IsActive = true,
+                            MenuKey = "Organizations"
                         });
                 });
 
@@ -1332,10 +1432,18 @@ namespace ParkingApp.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<int>("AccountType")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1);
+
                     b.Property<DateTimeOffset>("CreatedAtUtc")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("CustomerProviderId")
                         .HasColumnType("uuid");
 
                     b.Property<string>("Email")
@@ -1398,6 +1506,7 @@ namespace ParkingApp.Infrastructure.Persistence.Migrations
                         new
                         {
                             Id = new Guid("3f2504e0-4f89-11d3-9a0c-0305e82c3301"),
+                            AccountType = 1,
                             CreatedAtUtc = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             Email = "superadmin@gmail.com",
                             FullName = "Super Admin",
@@ -2142,6 +2251,11 @@ namespace ParkingApp.Infrastructure.Persistence.Migrations
                         .HasMaxLength(128)
                         .HasColumnType("character varying(128)");
 
+                    b.Property<int>("Method")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1);
+
                     b.Property<DateTimeOffset?>("PaidAtUtc")
                         .HasColumnType("timestamp with time zone");
 
@@ -2471,6 +2585,11 @@ namespace ParkingApp.Infrastructure.Persistence.Migrations
                     b.Property<string>("GatewayTransactionId")
                         .HasMaxLength(128)
                         .HasColumnType("character varying(128)");
+
+                    b.Property<int>("Method")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1);
 
                     b.Property<DateTimeOffset?>("PaidAtUtc")
                         .HasColumnType("timestamp with time zone");

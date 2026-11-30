@@ -12,6 +12,8 @@ public record CreateOverstayPaymentResponse(
     Guid OverstayPaymentId,
     Guid BookingId,
     PaymentGatewayEnum Gateway,
+    PaymentMethodEnum Method,
+    string MethodDescription,
     PaymentStatusEnum Status,
     string StatusDescription,
     PaymentHandoffModeEnum Mode,

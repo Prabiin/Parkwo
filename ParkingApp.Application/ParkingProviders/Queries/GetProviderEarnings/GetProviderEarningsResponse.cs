@@ -29,7 +29,9 @@ public sealed record GetProviderEarningsResponse(
     decimal MinimumWithdrawalNpr,
     bool CanWithdraw,
     string? CannotWithdrawReason,
-    OpenWithdrawalResponse? OpenRequest);
+    OpenWithdrawalResponse? OpenRequest,
+    decimal OnlineRevenueNpr = 0m,
+    decimal CashRevenueNpr = 0m);
 
 /// <param name="CanCancel">True only while the request is still waiting for BackOffice review.</param>
 public sealed record OpenWithdrawalResponse(

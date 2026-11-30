@@ -20,6 +20,7 @@ public class Payment : AuditableEntity
     public Guid? UserId { get; private set; }
 
     public PaymentGatewayEnum Gateway { get; private set; }
+    public PaymentMethodEnum Method { get; private set; }
     public PaymentStatusEnum Status { get; private set; }
 
     public long AmountPaisa { get; private set; }
@@ -58,13 +59,15 @@ public class Payment : AuditableEntity
         Guid bookingId,
         Guid? userId,
         PaymentGatewayEnum gateway,
-        long amountPaisa)
+        long amountPaisa,
+        PaymentMethodEnum method = PaymentMethodEnum.Online)
     {
         return new Payment
         {
             BookingId = bookingId,
             UserId = userId,
             Gateway = gateway,
+            Method = method,
             Status = PaymentStatusEnum.Initiated,
             AmountPaisa = amountPaisa,
             CreatedAtUtc = DateTimeOffset.UtcNow

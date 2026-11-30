@@ -41,6 +41,10 @@ public class OverstayPaymentConfiguration : IEntityTypeConfiguration<OverstayPay
         builder.Property(x => x.Gateway)
             .IsRequired();
 
+        builder.Property(x => x.Method)
+            .IsRequired()
+            .HasDefaultValue(PaymentMethodEnum.Online);
+
         builder.Property(x => x.CreatedAtUtc)
             .IsRequired();
 

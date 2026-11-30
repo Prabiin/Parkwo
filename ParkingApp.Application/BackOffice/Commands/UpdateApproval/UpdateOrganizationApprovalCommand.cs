@@ -30,6 +30,14 @@ public sealed class UpdateOrganizationApprovalCommandHandler(
         if (organization is null)
             return Result<Unit>.Failure("Organization not found.", 404);
 
+        if (request.ApprovalStatus == ApprovalStatusEnum.Verified
+            && !await ApprovalActionGuard.CanApproveAsync(context, currentUser.UserId, "Organizations", cancellationToken))
+            return Result<Unit>.Failure("Approve permission required.", 403);
+
+        if (request.ApprovalStatus == ApprovalStatusEnum.Rejected
+            && !await ApprovalActionGuard.CanDeclineAsync(context, currentUser.UserId, "Organizations", cancellationToken))
+            return Result<Unit>.Failure("Decline permission required.", 403);
+
         if (!ApprovalTransitions.IsAllowed(organization.ApprovalStatus, request.ApprovalStatus))
             return Result<Unit>.Failure(
                 $"Cannot move organization from {organization.ApprovalStatus.ToDescription()} to {request.ApprovalStatus.ToDescription()}.", 400);

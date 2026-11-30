@@ -249,4 +249,45 @@ public class WalkInBookingTests
         Assert.NotNull(payment.VerifiedManuallyAtUtc);
         Assert.Null(payment.GatewayTransactionId);
     }
+
+    [Fact]
+    public void A_Cash_Payment_Has_No_Gateway_Handle()
+    {
+        var payment = Payment.Create(Guid.NewGuid(), null, PaymentGatewayEnum.None, 8_000, PaymentMethodEnum.Cash);
+
+        Assert.Equal(PaymentMethodEnum.Cash, payment.Method);
+        Assert.Equal(PaymentGatewayEnum.None, payment.Gateway);
+        Assert.Null(payment.GatewayPaymentId);
+        Assert.Null(payment.GatewayTransactionId);
+    }
+
+    [Fact]
+    public void Desk_Cash_Confirmation_Settles_And_Admits_Without_A_Gateway_Handle()
+    {
+        var booking = WalkIn();
+        var payment = Payment.Create(booking.Id, null, PaymentGatewayEnum.None, 8_000, PaymentMethodEnum.Cash);
+
+        payment.MarkManuallyVerified(Staff);
+        booking.Confirm();
+        booking.ActivateWalkIn(Start.AddMinutes(5), Staff);
+
+        Assert.Equal(PaymentMethodEnum.Cash, payment.Method);
+        Assert.Equal(PaymentGatewayEnum.None, payment.Gateway);
+        Assert.Equal(PaymentStatusEnum.Completed, payment.Status);
+        Assert.Null(payment.GatewayPaymentId);
+        Assert.Null(payment.GatewayTransactionId);
+        Assert.Equal(Staff, payment.VerifiedManuallyByStaffId);
+        Assert.Equal(BookingStatusEnum.Active, booking.Status);
+    }
+
+    [Fact]
+    public void A_Cash_Overstay_Payment_Has_No_Gateway_Handle()
+    {
+        var payment = OverstayPayment.Create(Guid.NewGuid(), null, PaymentGatewayEnum.None, 4_000, PaymentMethodEnum.Cash);
+
+        Assert.Equal(PaymentMethodEnum.Cash, payment.Method);
+        Assert.Equal(PaymentGatewayEnum.None, payment.Gateway);
+        Assert.Null(payment.GatewayPaymentId);
+        Assert.Null(payment.GatewayTransactionId);
+    }
 }

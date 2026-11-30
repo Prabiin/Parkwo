@@ -21,10 +21,10 @@ public class BackOfficeFacilitiesApi : BackOfficeGroup
             .RequireBackOfficePermission("Facilities", "View");
         group.MapPut("facilities/{facilityId}/approval", UpdateParkingFacilityApproval)
             .RequireAuthorization(BackOfficePolicy)
-            .RequireBackOfficePermission("Facilities", "Edit");
+            .RequireBackOfficePermission("Facilities", "Approve", "Decline");
         group.MapPut("facilities/{facilityId}/capacity-approval", UpdateFacilityCapacityApproval)
             .RequireAuthorization(BackOfficePolicy)
-            .RequireBackOfficePermission("Facilities", "Edit");
+            .RequireBackOfficePermission("Facilities", "Approve", "Decline");
     }
 
     private static async Task<IResult> Facilities(ISender sender, IServiceProvider serviceProvider,

@@ -162,10 +162,23 @@ public sealed class GetFacilityLiveStatusQueryHandler(
         var prepaidFees = await prepaid.SumAsync(p => (decimal?)p.Booking!.PlatformFeeNpr, cancellationToken) ?? 0m;
         var paidBookings = await prepaid.Select(p => p.BookingId).Distinct().CountAsync(cancellationToken);
         var overstayPaisa = await overstay.SumAsync(p => (long?)p.AmountPaisa, cancellationToken) ?? 0;
+        var prepaidOnlinePaisa = await prepaid
+            .Where(p => p.Method == PaymentMethodEnum.Online)
+            .SumAsync(p => (long?)p.AmountPaisa, cancellationToken) ?? 0;
+        var prepaidCashPaisa = await prepaid
+            .Where(p => p.Method == PaymentMethodEnum.Cash)
+            .SumAsync(p => (long?)p.AmountPaisa, cancellationToken) ?? 0;
+        var overstayOnlinePaisa = await overstay
+            .Where(p => p.Method == PaymentMethodEnum.Online)
+            .SumAsync(p => (long?)p.AmountPaisa, cancellationToken) ?? 0;
+        var overstayCashPaisa = await overstay
+            .Where(p => p.Method == PaymentMethodEnum.Cash)
+            .SumAsync(p => (long?)p.AmountPaisa, cancellationToken) ?? 0;
 
-        // Overstay charges carry no platform fee today; the whole amount is the owner's.
         var gross = BookingPricing.ToNpr(prepaidPaisa + overstayPaisa);
+        var online = BookingPricing.ToNpr(prepaidOnlinePaisa + overstayOnlinePaisa);
+        var cash = BookingPricing.ToNpr(prepaidCashPaisa + overstayCashPaisa);
 
-        return new RevenuePeriodResponse(label, gross, prepaidFees, gross - prepaidFees, paidBookings);
+        return new RevenuePeriodResponse(label, gross, online, cash, prepaidFees, gross - prepaidFees, paidBookings);
     }
 }

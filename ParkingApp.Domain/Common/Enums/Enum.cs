@@ -94,6 +94,14 @@ public enum ApprovalStatusEnum
     Rejected = 4
 }
 
+public enum BackOfficeAccountTypeEnum
+{
+    [Description("Parkwo staff")]
+    ParkwoStaff = 1,
+    [Description("Client user")]
+    ClientUser = 2
+}
+
 public enum OrganizationRoleEnum
 {
     [Description("Owner")]
@@ -174,8 +182,18 @@ public enum BookingListScopeEnum
 
 public enum PaymentGatewayEnum
 {
+    [Description("None")]
+    None = 0,
     [Description("Khalti")]
     Khalti = 1
+}
+
+public enum PaymentMethodEnum
+{
+    [Description("Online")]
+    Online = 1,
+    [Description("Cash")]
+    Cash = 2
 }
 
 /// <summary>

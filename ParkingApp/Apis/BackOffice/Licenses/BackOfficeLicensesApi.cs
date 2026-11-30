@@ -17,7 +17,7 @@ public class BackOfficeLicensesApi : BackOfficeGroup
             .RequireBackOfficePermission("Licenses", "List");
         group.MapPut("licenses/{licenseId}/approval", UpdateDrivingLicenseApproval)
             .RequireAuthorization(BackOfficePolicy)
-            .RequireBackOfficePermission("Licenses", "Edit");
+            .RequireBackOfficePermission("Licenses", "Approve", "Decline");
     }
 
     private static async Task<IResult> Licenses(ISender sender, IServiceProvider serviceProvider,

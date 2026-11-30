@@ -2,6 +2,7 @@ using ParkingApp.Api.Infrastructure;
 using ParkingApp.Application.Bookings.Commands.ScanGate;
 using ParkingApp.Application.Common;
 using ParkingApp.Application.Common.Cqrs;
+using ParkingApp.Application.Payments.Commands.ConfirmCash;
 using ParkingApp.Infrastructure.Auth;
 
 namespace ParkingApp.Api.Apis;
@@ -21,10 +22,22 @@ public class GateApi : EndpointGroupBase
             .RequireAuthorization(StaffPasswordChangedRequirement.PolicyName);
 
         group.MapPost(ScanGate, "entry-exit", "");
+        group.MapPost(ConfirmCashPayment, "payments/{paymentId:guid}/confirm-cash", "");
+        group.MapPost(ConfirmCashOverstayPayment, "overstay-payments/{paymentId:guid}/confirm-cash", "");
     }
 
     private static async Task<IResult> ScanGate(ISender sender, IServiceProvider serviceProvider,
         ScanGateCommand request, CancellationToken cancellationToken)
         => await ExecuteCommand<ScanGateCommand, ScanGateResponse>(sender,
             request, serviceProvider, cancellationToken);
+
+    private static async Task<IResult> ConfirmCashPayment(ISender sender, IServiceProvider serviceProvider,
+        Guid paymentId, ConfirmCashPaymentCommand request, CancellationToken cancellationToken)
+        => await ExecuteCommand<ConfirmCashPaymentCommand, ConfirmCashPaymentResponse>(sender,
+            request with { PaymentId = paymentId }, serviceProvider, cancellationToken);
+
+    private static async Task<IResult> ConfirmCashOverstayPayment(ISender sender, IServiceProvider serviceProvider,
+        Guid paymentId, ConfirmCashOverstayPaymentCommand request, CancellationToken cancellationToken)
+        => await ExecuteCommand<ConfirmCashOverstayPaymentCommand, ConfirmCashOverstayPaymentResponse>(sender,
+            request with { PaymentId = paymentId }, serviceProvider, cancellationToken);
 }

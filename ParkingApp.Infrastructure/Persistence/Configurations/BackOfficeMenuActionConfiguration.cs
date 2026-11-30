@@ -114,6 +114,17 @@ public class BackOfficeMenuActionConfiguration : IEntityTypeConfiguration<BackOf
     private static readonly Guid ActionSmsOtpViewId = new("8b2d3e4f-5061-4c72-9d83-a4e5f6071829");
     private static readonly Guid ActionSmsOtpAddId = new("9c3e4f50-6172-4d83-ae94-b5f607182930");
 
+    private static readonly Guid ActionFacilitiesApproveId = new("ad4f5061-7283-4e94-bfa5-c60718293a41");
+    private static readonly Guid ActionFacilitiesDeclineId = new("be506172-8394-4fa5-0b6d-718293a4b52c");
+    private static readonly Guid ActionLicensesApproveId = new("cf617283-94a5-40b6-1c7e-8293a4b5c63d");
+    private static readonly Guid ActionLicensesDeclineId = new("d0728394-a5b6-41c7-2d8f-93a4b5c6d74e");
+    private static readonly Guid ActionWithdrawalsApproveId = new("e18394a5-b6c7-42d8-3e90-a4b5c6d7e85f");
+    private static readonly Guid ActionWithdrawalsDeclineId = new("f294a5b6-c7d8-43e9-4f01-b5c6d7e8f960");
+    private static readonly Guid ActionOrganizationsListId = new("03a5b6c7-d8e9-440a-5012-c6d7e8f90171");
+    private static readonly Guid ActionOrganizationsViewId = new("14b6c7d8-e9f0-451b-6123-d7e8f901a282");
+    private static readonly Guid ActionOrganizationsApproveId = new("25c7d8e9-f001-462c-7234-e8f901a2b393");
+    private static readonly Guid ActionOrganizationsDeclineId = new("36d8e9f0-0112-473d-8345-f901a2b3c4a4");
+
     private static readonly DateTimeOffset SeedTime = new(1970, 1, 1, 0, 0, 0, TimeSpan.Zero);
 
     public void Configure(EntityTypeBuilder<BackOfficeMenuAction> builder)
@@ -833,7 +844,17 @@ public class BackOfficeMenuActionConfiguration : IEntityTypeConfiguration<BackOf
             Seed(ActionNotificationsAddId, "Notifications", "Add", "Create and Send Notification Campaigns"),
             Seed(ActionNotificationsEditId, "Notifications", "Edit", "Cancel Notification Campaigns"),
             Seed(ActionSmsOtpViewId, "SmsOtp", "View", "Check SMS status, balance and delivery reports"),
-            Seed(ActionSmsOtpAddId, "SmsOtp", "Add", "Send test SMS from BackOffice"));
+            Seed(ActionSmsOtpAddId, "SmsOtp", "Add", "Send test SMS from BackOffice"),
+            Seed(ActionFacilitiesApproveId, "Facilities", "Approve", "Approve parking facility or capacity requests"),
+            Seed(ActionFacilitiesDeclineId, "Facilities", "Decline", "Decline parking facility or capacity requests"),
+            Seed(ActionLicensesApproveId, "Licenses", "Approve", "Approve driving licenses"),
+            Seed(ActionLicensesDeclineId, "Licenses", "Decline", "Decline driving licenses"),
+            Seed(ActionWithdrawalsApproveId, "Withdrawals", "Approve", "Approve withdrawal requests"),
+            Seed(ActionWithdrawalsDeclineId, "Withdrawals", "Decline", "Decline withdrawal requests"),
+            Seed(ActionOrganizationsListId, "Organizations", "List", "List organizations"),
+            Seed(ActionOrganizationsViewId, "Organizations", "View", "View organization details"),
+            Seed(ActionOrganizationsApproveId, "Organizations", "Approve", "Approve organizations"),
+            Seed(ActionOrganizationsDeclineId, "Organizations", "Decline", "Decline organizations"));
     }
 
     private static BackOfficeMenuAction Seed(Guid id, string menuKey, string actionKey, string displayName)

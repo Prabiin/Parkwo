@@ -7,6 +7,8 @@ public record CreatePaymentResponse(
     Guid PaymentId,
     Guid BookingId,
     PaymentGatewayEnum Gateway,
+    PaymentMethodEnum Method,
+    string MethodDescription,
     PaymentStatusEnum Status,
     string StatusDescription,
     PaymentHandoffModeEnum Mode,

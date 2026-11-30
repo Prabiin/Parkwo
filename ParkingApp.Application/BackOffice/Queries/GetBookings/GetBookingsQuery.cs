@@ -92,7 +92,7 @@ public sealed class GetBookingsQueryValidator : AbstractValidator<GetBookingsQue
     }
 }
 
-public sealed class GetBookingsQueryHandler(IApplicationDbContext context)
+public sealed class GetBookingsQueryHandler(IApplicationDbContext context, ICurrentUserService currentUser)
     : IRequestResultHandler<GetBookingsQuery, GetBookingsResponse>
 {
     private static readonly BookingStatusEnum[] PaidStatuses =
@@ -100,7 +100,17 @@ public sealed class GetBookingsQueryHandler(IApplicationDbContext context)
 
     public async Task<Result<GetBookingsResponse>> Handle(GetBookingsQuery request, CancellationToken cancellationToken = default)
     {
+        var scope = await BackOfficeUserScopeLoader.GetAsync(context, currentUser.UserId, cancellationToken);
+        if (scope is null)
+            return Result<GetBookingsResponse>.Failure("Unauthorized.", 401);
+
         var query = Filter(context.Bookings.AsNoTracking(), request);
+        if (scope.AccountType == BackOfficeAccountTypeEnum.ClientUser)
+        {
+            if (scope.CustomerProviderId is null)
+                return Result<GetBookingsResponse>.Failure("Client account is not linked to a provider.", 403);
+            query = query.Where(b => b.Facility!.ProviderId == scope.CustomerProviderId);
+        }
 
         var summary = await query
             .GroupBy(_ => 1)

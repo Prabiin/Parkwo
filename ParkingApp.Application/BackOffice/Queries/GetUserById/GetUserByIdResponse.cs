@@ -1,3 +1,5 @@
+using ParkingApp.Domain.Common.Enums;
+
 namespace ParkingApp.Application.BackOffice.Queries.GetUserById;
 
 public record UserRoleResponse(
@@ -10,6 +12,8 @@ public record GetUserByIdResponse(
     string UserName,
     string FullName,
     string Email,
+    BackOfficeAccountTypeEnum AccountType,
+    Guid? CustomerProviderId,
     bool IsActive,
     bool MustChangePassword,
     DateTimeOffset? LastLoginAtUtc,

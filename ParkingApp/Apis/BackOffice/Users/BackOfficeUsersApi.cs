@@ -5,8 +5,10 @@ using ParkingApp.Application.BackOffice.Commands.ResendInvite;
 using ParkingApp.Application.BackOffice.Commands.UpdateUser;
 using ParkingApp.Application.BackOffice.Queries.GetUserById;
 using ParkingApp.Application.BackOffice.Queries.GetUsers;
+using ParkingApp.Application.BackOffice.Queries.GetUsersInit;
 using ParkingApp.Application.Common;
 using ParkingApp.Application.Common.Cqrs;
+using ParkingApp.Domain.Common.Enums;
 
 namespace ParkingApp.Api.Apis.BackOffice.Users;
 
@@ -18,6 +20,8 @@ public class BackOfficeUsersApi : BackOfficeGroup
 
         group.MapGet("", GetUsers)
             .RequireBackOfficePermission("User", "List");
+        group.MapGet("init", GetUsersInit)
+            .RequireBackOfficePermission("User", "Add");
         group.MapGet("{userId:guid}", GetUserById)
             .RequireBackOfficePermission("User", "View");
         group.MapPost("", CreateUser)
@@ -37,11 +41,12 @@ public class BackOfficeUsersApi : BackOfficeGroup
         IServiceProvider serviceProvider,
         string? searchTerm,
         bool? isActive,
+        BackOfficeAccountTypeEnum? accountType,
         int page = 1,
         int pageSize = 20,
         CancellationToken cancellationToken = default)
         => await ExecuteQuery<GetUsersQuery, GetUsersResponse>(sender,
-            new GetUsersQuery(searchTerm, isActive, page, pageSize), serviceProvider, cancellationToken);
+            new GetUsersQuery(searchTerm, isActive, accountType, page, pageSize), serviceProvider, cancellationToken);
 
     private static async Task<IResult> GetUserById(
         ISender sender,
@@ -50,6 +55,13 @@ public class BackOfficeUsersApi : BackOfficeGroup
         CancellationToken cancellationToken = default)
         => await ExecuteQuery<GetUserByIdQuery, GetUserByIdResponse>(sender,
             new GetUserByIdQuery(userId), serviceProvider, cancellationToken);
+
+    private static async Task<IResult> GetUsersInit(
+        ISender sender,
+        IServiceProvider serviceProvider,
+        CancellationToken cancellationToken)
+        => await ExecuteQuery<GetUsersInitQuery, GetUsersInitResponse>(sender,
+            new GetUsersInitQuery(), serviceProvider, cancellationToken);
 
     private static async Task<IResult> CreateUser(
         ISender sender,
