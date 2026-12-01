@@ -33,20 +33,31 @@ public sealed class FirebasePushSender : IPushSender
     private const int MaxTokensPerCall = 500;
 
     private readonly FirebaseMessaging messaging;
+    private readonly ILogger<FirebasePushSender> logger;
+    private readonly string projectId;
 
-    public FirebasePushSender(FirebaseSettings settings)
+    public FirebasePushSender(FirebaseSettings settings, ILogger<FirebasePushSender> logger)
     {
+        this.logger = logger;
+
         var json = !string.IsNullOrWhiteSpace(settings.CredentialsJson)
             ? settings.CredentialsJson
             : File.ReadAllText(settings.CredentialsPath!);
 
-        var credential = CredentialFactory.FromJson<ServiceAccountCredential>(json).ToGoogleCredential();
+        var serviceAccount = CredentialFactory.FromJson<ServiceAccountCredential>(json);
+        var credential = serviceAccount.ToGoogleCredential();
+        projectId = settings.ProjectId ?? serviceAccount.ProjectId ?? "(unknown)";
 
         // A named app, so this never collides with a default app created elsewhere.
         var app = FirebaseApp.GetInstance("parkwo")
                   ?? FirebaseApp.Create(new AppOptions { Credential = credential, ProjectId = settings.ProjectId }, "parkwo");
 
         messaging = FirebaseMessaging.GetMessaging(app);
+
+        // Logged once at startup: a token from an app registered in a different
+        // Firebase project fails as SenderIdMismatch, so this is the first thing
+        // to compare against the app's google-services.json (project_id).
+        logger.LogInformation("Firebase push sender ready for project {ProjectId}.", projectId);
     }
 
     public async Task<PushSendResult> SendAsync(IReadOnlyList<string> tokens, PushMessage message, CancellationToken cancellationToken = default)
@@ -102,13 +113,38 @@ public sealed class FirebasePushSender : IPushSender
                     continue;
 
                 if (IsDeadToken(result.Exception))
+                {
                     invalid.Add(chunk[i]);
+                    LogDeadToken(chunk[i], result.Exception!);
+                }
                 else
                     error ??= result.Exception?.Message ?? "Unknown FCM error.";
             }
         }
 
         return new PushSendResult(success, invalid, error, tokenResults);
+    }
+
+    /// <summary>
+    /// Says why a token is being dropped. The three reasons need different
+    /// fixes (wrong Firebase project vs. app sending a non-FCM token vs. app
+    /// uninstalled), so the bare count alone is not enough to act on. Only a
+    /// short prefix of the token is logged.
+    /// </summary>
+    private void LogDeadToken(string token, FirebaseMessagingException ex)
+    {
+        var hint = ex.MessagingErrorCode switch
+        {
+            MessagingErrorCode.SenderIdMismatch =>
+                $"the app that issued this token is registered in a different Firebase project than {projectId}",
+            MessagingErrorCode.InvalidArgument =>
+                "the app sent something that is not an FCM registration token (e.g. an APNs token, or extra quotes/whitespace)",
+            _ => "the app was uninstalled, its data cleared, or the token rotated without the app re-registering"
+        };
+
+        logger.LogWarning(
+            "Dropping push token {TokenPrefix}… ({Length} chars): FCM {ErrorCode} — {Hint}. FCM said: {FcmMessage}",
+            token.Length > 12 ? token[..12] : token, token.Length, ex.MessagingErrorCode, hint, ex.Message);
     }
 
     /// <summary>The app was uninstalled, the token rotated, or it was never a valid token.</summary>
