@@ -147,7 +147,6 @@ services:
       - Email__TimeoutSeconds=${EMAIL_TIMEOUT_SECONDS:-15}
       - Sms__NestSms__BaseUrl=${NESTSMS_BASE_URL:-https://auth.nestsms.com/api}
       - Sms__NestSms__ApiKey=${NESTSMS_API_KEY:-}
-      - Sms__NestSms__ConsoleApiKey=${NESTSMS_CONSOLE_API_KEY:-}
       - Sms__NestSms__TemplateId=${NESTSMS_TEMPLATE_ID:-00000000-0000-0000-0000-000000000000}
       - Sms__NestSms__AppName=${NESTSMS_APP_NAME:-Parkwo}
       - Sms__NestSms__SenderId=${NESTSMS_SENDER_ID:-}
@@ -183,7 +182,6 @@ services:
       - Email__From=${EMAIL_FROM:-}
       - Sms__NestSms__BaseUrl=${NESTSMS_BASE_URL:-https://auth.nestsms.com/api}
       - Sms__NestSms__ApiKey=${NESTSMS_API_KEY:-}
-      - Sms__NestSms__ConsoleApiKey=${NESTSMS_CONSOLE_API_KEY:-}
       - Sms__NestSms__TemplateId=${NESTSMS_TEMPLATE_ID:-00000000-0000-0000-0000-000000000000}
       - Sms__NestSms__AppName=${NESTSMS_APP_NAME:-Parkwo}
       - Sms__NestSms__SenderId=${NESTSMS_SENDER_ID:-}

@@ -54,30 +54,15 @@ public class BackOfficeSmsOtpApi : BackOfficeGroup
     private static async Task<IResult> Send([FromBody] SmsSendRequest request,
         ISender sender, IServiceProvider serviceProvider, CancellationToken cancellationToken)
         => await ExecuteCommand<SendSmsCommand, SmsApiResponse>(sender,
-            new SendSmsCommand(
-                request.To,
-                request.Message,
-                request.TemplateId,
-                request.Variables,
-                request.SenderId,
-                request.Type,
-                request.MessageType),
+            new SendSmsCommand(request.To, request.Message),
             serviceProvider, cancellationToken);
 }
 
 public sealed class SmsSendRequest
 {
+    /// <summary>One or more Nepali mobile numbers, comma-separated.</summary>
     public string? To { get; set; }
 
+    /// <summary>The text to send. Encoding, category and sender ID are set by the server.</summary>
     public string? Message { get; set; }
-
-    public Guid? TemplateId { get; set; }
-
-    public Dictionary<string, string>? Variables { get; set; }
-
-    public string? SenderId { get; set; }
-
-    public string Type { get; set; } = "text";
-
-    public string MessageType { get; set; } = "transactional";
 }

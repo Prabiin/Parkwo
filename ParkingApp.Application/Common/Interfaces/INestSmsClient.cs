@@ -43,12 +43,10 @@ public interface INestSmsClient
     Task<NestSmsResponse> PostAsync(
         string path,
         IReadOnlyDictionary<string, object?> payload,
-        bool useConsoleKey,
         CancellationToken cancellationToken = default);
 
     Task<NestSmsResponse> GetAsync(
         string path,
-        bool useConsoleKey,
         IReadOnlyDictionary<string, string?>? query = null,
         CancellationToken cancellationToken = default);
 }

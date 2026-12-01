@@ -6,10 +6,16 @@ using ParkingApp.Application.Configuration;
 
 namespace ParkingApp.Application.Sms.Queries;
 
+/// <summary>
+/// What the BackOffice SMS screen needs to know about the NestSMS setup.
+/// <see cref="ProductionDeliveryEnabled"/>: rider OTPs go out by SMS (Production
+/// only); elsewhere they are logged and returned as devCode.
+/// <see cref="ApiKeyType"/>: "live", "test", "unknown" or "none".
+/// </summary>
 public sealed record SmsConfigResponse(
     bool ProductionDeliveryEnabled,
-    bool LiveKeyConfigured,
-    bool ConsoleKeyConfigured,
+    bool ApiKeyConfigured,
+    string ApiKeyType,
     bool OtpTemplateConfigured,
     string BaseUrl,
     string AppName);
@@ -24,8 +30,8 @@ public sealed class GetSmsConfigQueryHandler(NestSmsSettings settings)
         CancellationToken cancellationToken = default)
         => Task.FromResult(Result<SmsConfigResponse>.Success(new SmsConfigResponse(
             settings.ProductionDeliveryEnabled,
-            settings.IsLiveConfigured,
-            settings.IsConsoleConfigured,
+            settings.IsKeyConfigured,
+            NestSmsSettings.KeyTypeOf(settings.ApiKey),
             settings.TemplateId != Guid.Empty,
             settings.BaseUrl,
             settings.AppName)));
@@ -40,10 +46,10 @@ public sealed class GetSmsBalanceQueryHandler(INestSmsClient client, NestSmsSett
         GetSmsBalanceQuery request,
         CancellationToken cancellationToken = default)
     {
-        if (!settings.IsConsoleConfigured)
-            return Result<SmsApiResponse>.Failure("NestSMS console key is not configured.", 503);
+        if (!settings.IsKeyConfigured)
+            return Result<SmsApiResponse>.Failure("NestSMS API key is not configured. Set Sms:NestSms:ApiKey (env var NESTSMS_API_KEY).", 503);
 
-        var response = await client.GetAsync("v2/sms/balance", useConsoleKey: true, cancellationToken: cancellationToken);
+        var response = await client.GetAsync("v1/sms/balance", cancellationToken: cancellationToken);
         return Result<SmsApiResponse>.Success(SmsApiResponseMapper.From(response));
     }
 }
@@ -62,11 +68,11 @@ public sealed class GetSmsStatusQueryHandler(INestSmsClient client, NestSmsSetti
         GetSmsStatusQuery request,
         CancellationToken cancellationToken = default)
     {
-        if (!settings.IsConsoleConfigured)
-            return Result<SmsApiResponse>.Failure("NestSMS console key is not configured.", 503);
+        if (!settings.IsKeyConfigured)
+            return Result<SmsApiResponse>.Failure("NestSMS API key is not configured. Set Sms:NestSms:ApiKey (env var NESTSMS_API_KEY).", 503);
 
         var response = await client.GetAsync(
-            $"v2/sms/status/{request.Id:D}", useConsoleKey: true, cancellationToken: cancellationToken);
+            $"v1/sms/status/{request.Id:D}", cancellationToken: cancellationToken);
         return Result<SmsApiResponse>.Success(SmsApiResponseMapper.From(response));
     }
 }
@@ -91,8 +97,8 @@ public sealed class GetSmsDeliveryReportQueryHandler(INestSmsClient client, Nest
         GetSmsDeliveryReportQuery request,
         CancellationToken cancellationToken = default)
     {
-        if (!settings.IsConsoleConfigured)
-            return Result<SmsApiResponse>.Failure("NestSMS console key is not configured.", 503);
+        if (!settings.IsKeyConfigured)
+            return Result<SmsApiResponse>.Failure("NestSMS API key is not configured. Set Sms:NestSms:ApiKey (env var NESTSMS_API_KEY).", 503);
 
         var query = new Dictionary<string, string?>
         {
@@ -102,7 +108,6 @@ public sealed class GetSmsDeliveryReportQueryHandler(INestSmsClient client, Nest
 
         var response = await client.GetAsync(
             $"v1/sms/dlr/{request.CampaignId:D}",
-            useConsoleKey: true,
             query: query,
             cancellationToken: cancellationToken);
 

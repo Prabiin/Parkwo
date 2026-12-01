@@ -18,7 +18,6 @@ public sealed class NestSmsOtpSender(
             ["to"] = PhoneNumbers.Normalize(phoneNumber),
             ["template_id"] = settings.TemplateId.ToString(),
             ["message_type"] = "otp",
-            ["type"] = "text",
             ["variables"] = new Dictionary<string, string>
             {
                 ["otp"] = code,
@@ -29,7 +28,7 @@ public sealed class NestSmsOtpSender(
         if (!string.IsNullOrWhiteSpace(settings.SenderId))
             payload["sender_id"] = settings.SenderId;
 
-        var response = await client.PostAsync("v2/sms/send", payload, useConsoleKey: false, cancellationToken);
+        var response = await client.PostAsync("v1/sms/send", payload, cancellationToken);
         if (response.IsSuccess)
             return;
 

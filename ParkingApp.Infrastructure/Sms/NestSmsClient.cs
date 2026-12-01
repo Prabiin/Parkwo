@@ -13,17 +13,15 @@ public sealed class NestSmsClient(
     public async Task<NestSmsResponse> PostAsync(
         string path,
         IReadOnlyDictionary<string, object?> payload,
-        bool useConsoleKey,
         CancellationToken cancellationToken = default)
     {
         var json = JsonSerializer.Serialize(payload);
         using var content = new StringContent(json, System.Text.Encoding.UTF8, "application/json");
-        return await SendAsync(HttpMethod.Post, path, content, useConsoleKey, cancellationToken);
+        return await SendAsync(HttpMethod.Post, path, content, cancellationToken);
     }
 
     public async Task<NestSmsResponse> GetAsync(
         string path,
-        bool useConsoleKey,
         IReadOnlyDictionary<string, string?>? query = null,
         CancellationToken cancellationToken = default)
     {
@@ -36,23 +34,24 @@ public sealed class NestSmsClient(
             relativePath += "?" + string.Join("&", pairs);
         }
 
-        return await SendAsync(HttpMethod.Get, relativePath, null, useConsoleKey, cancellationToken, pathAlreadyValidated: true);
+        return await SendAsync(HttpMethod.Get, relativePath, null, cancellationToken, pathAlreadyValidated: true);
     }
 
     private async Task<NestSmsResponse> SendAsync(
         HttpMethod method,
         string path,
         HttpContent? content,
-        bool useConsoleKey,
         CancellationToken cancellationToken,
         bool pathAlreadyValidated = false)
     {
-        var key = useConsoleKey ? settings.ConsoleApiKey : settings.ApiKey;
-        var keyRole = useConsoleKey ? "test" : "live";
+        // One key for every call: OTP delivery and the BackOffice console use
+        // the same NestSMS account. The key's prefix says which kind it is.
+        var key = settings.ApiKey;
+        var keyRole = NestSmsSettings.KeyTypeOf(key);
 
         if (string.IsNullOrWhiteSpace(key))
         {
-            return Failure(503, $"NestSMS {keyRole} API key is not configured.", keyRole);
+            return Failure(503, "NestSMS API key is not configured (Sms:NestSms:ApiKey).", keyRole);
         }
 
         var relativePath = pathAlreadyValidated ? path : SafePath(path);

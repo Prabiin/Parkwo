@@ -7,8 +7,8 @@ A peer-to-peer parking marketplace API where users find parking spaces and land 
 ### 2026-11-30 (2) — NestSMS OTP in Production, BackOffice SMS/OTP test console
 
 - Production OTP delivery now calls NestSMS over HTTPS with a verified OTP template (`message_type: otp`, variables `otp` / `app_name`). A failed send cancels the OTP row and returns 502; Development and Staging keep `ConsoleOtpSender` and `devCode`, so no SMS is bought outside Production.
-- New **SMS / OTP** BackOffice menu (View / Add) with `GET /backoffice/sms/config`, `GET /backoffice/sms/balance`, `GET /backoffice/sms/status/{id:guid}`, `GET /backoffice/sms/dlr/{campaignId:guid}?limit=&offset=` and `POST /backoffice/sms/send`. Every console call uses `Sms:NestSms:ConsoleApiKey` (test key), never the live key. Status uses `message_id` / `batch_id`; the provider never returns a usable `job_id`.
-- Config: `Sms:NestSms:ApiKey` and `Sms:NestSms:TemplateId` are required at startup only in Production; `Sms:NestSms:ConsoleApiKey` enables the BackOffice console. Env vars: `NESTSMS_BASE_URL`, `NESTSMS_API_KEY`, `NESTSMS_CONSOLE_API_KEY`, `NESTSMS_TEMPLATE_ID`, `NESTSMS_APP_NAME`, `NESTSMS_SENDER_ID`.
+- New **SMS / OTP** BackOffice menu (View / Add) with `GET /backoffice/sms/config`, `GET /backoffice/sms/balance`, `GET /backoffice/sms/status/{id:guid}`, `GET /backoffice/sms/dlr/{campaignId:guid}?limit=&offset=` and `POST /backoffice/sms/send`. Every call uses the single `Sms:NestSms:ApiKey`, the same key as rider OTPs; the console has no environment check. Status uses `message_id` / `batch_id`; the provider never returns a usable `job_id`.
+- Config: `Sms:NestSms:ApiKey` and `Sms:NestSms:TemplateId` are required at startup only in Production; the same key enables the BackOffice console in any environment. Env vars: `NESTSMS_BASE_URL`, `NESTSMS_API_KEY`, `NESTSMS_TEMPLATE_ID`, `NESTSMS_APP_NAME`, `NESTSMS_SENDER_ID`.
 - Migration `SeedSmsOtpBackOfficeMenu`.
 
 ### 2026-11-30 — Major-event notifications, booking end reminders, BackOffice campaigns
@@ -951,7 +951,7 @@ VerifyWalkInOverstayPaymentCommand (BookingId, FacilityId)                 -> Ve
 `IOtpSender` interface (`ParkingApp.Application/Common/Interfaces/IOtpSender.cs`, namespaced `ParkingApp.Application.Auth.Interfaces`) with a single method:
 - `SendAsync(phoneNumber, code, cancellationToken)`
 
-Development implementation (`ParkingApp.Infrastructure/Auth/ConsoleOtpSender.cs`) logs OTP to console. Production implementation (`ParkingApp.Infrastructure/Sms/NestSmsOtpSender.cs`) posts to `POST https://auth.nestsms.com/api/v2/sms/send` with `X-API-Key`, `template_id`, `message_type: otp` and the `otp` / `app_name` variables. The key and template are read from `Sms:NestSms`; no config flag can enable paid delivery — only `IHostEnvironment.IsProduction()` can. OTP send failures cancel the stored code and return 502 so the user can retry.
+Development implementation (`ParkingApp.Infrastructure/Auth/ConsoleOtpSender.cs`) logs OTP to console. Production implementation (`ParkingApp.Infrastructure/Sms/NestSmsOtpSender.cs`) posts to `POST https://auth.nestsms.com/api/v1/sms/send` with `X-API-Key`, `template_id`, `message_type: otp` and the `otp` / `app_name` variables. The key and template are read from `Sms:NestSms`; no config flag can enable paid delivery — only `IHostEnvironment.IsProduction()` can. OTP send failures cancel the stored code and return 502 so the user can retry.
 
 ### 8. Result Pattern
 
