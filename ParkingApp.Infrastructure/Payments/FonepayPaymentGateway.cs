@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
-using System.Net.Http.Json;
+using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
 using ParkingApp.Application.Common.Interfaces;
@@ -70,7 +70,7 @@ public sealed class FonepayPaymentGateway(
 
         if (!response.IsSuccessStatusCode || !ok || string.IsNullOrWhiteSpace(qr))
         {
-            var message = json.TryGetProperty("message", out var m) ? m.GetString() : null;
+            var message = ReasonFrom(json);
             logger.LogError("Fonepay dynamic QR failed for {Reference}: {Status} {Message}",
                 reference, (int)response.StatusCode, message);
             throw new PaymentGatewayException(
@@ -124,10 +124,14 @@ public sealed class FonepayPaymentGateway(
     private async Task<HttpResponseMessage> PostAsync(
         string path, object body, string? bearer, CancellationToken cancellationToken)
     {
+        // Serialized up front so the request carries a Content-Length.
+        // JsonContent streams the body (Transfer-Encoding: chunked), which the
+        // FoneBiz gateway does not accept and answers with a bare 500.
         using var request = new HttpRequestMessage(HttpMethod.Post, path)
         {
-            Content = JsonContent.Create(body, options: Json)
+            Content = new StringContent(JsonSerializer.Serialize(body, Json), Encoding.UTF8, "application/json")
         };
+        request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
 
         // The FoneBiz API only answers requests that look like they come from
         // its own web portal.
@@ -160,9 +164,14 @@ public sealed class FonepayPaymentGateway(
 
         if (!response.IsSuccessStatusCode || string.IsNullOrWhiteSpace(token))
         {
-            // Never log the request: it carries the password.
-            logger.LogError("Fonepay login failed: {Status}", (int)response.StatusCode);
-            throw new PaymentGatewayException($"Fonepay login failed ({(int)response.StatusCode}).");
+            // Never log the request: it carries the password. Fonepay's own
+            // answer is safe to pass on, and it is what says *why* (wrong
+            // corporate code, locked user, …).
+            var reason = ReasonFrom(json);
+            logger.LogError("Fonepay login failed for user {User}, corporate {Corporate}: {Status} {Reason}",
+                settings.Username, settings.CorporateCode, (int)response.StatusCode, reason);
+            throw new PaymentGatewayException(
+                $"Fonepay login failed ({(int)response.StatusCode}{(reason is null ? "" : $": {reason}")}).");
         }
 
         var lifetime = json.TryGetProperty("expireTime", out var e) && e.TryGetInt32(out var seconds) && seconds > 0
@@ -170,6 +179,23 @@ public sealed class FonepayPaymentGateway(
             : TimeSpan.FromMinutes(30);
 
         return new FonepayToken(token, DateTimeOffset.UtcNow + lifetime);
+    }
+
+    /// <summary>The first error text Fonepay put in its answer, trimmed for display.</summary>
+    internal static string? ReasonFrom(JsonElement json)
+    {
+        foreach (var name in new[] { "message", "errorMessage", "error", "detail", "title" })
+        {
+            if (json.TryGetProperty(name, out var value)
+                && value.ValueKind == JsonValueKind.String
+                && !string.IsNullOrWhiteSpace(value.GetString()))
+            {
+                var text = value.GetString()!.Trim();
+                return text.Length <= 200 ? text : text[..200];
+            }
+        }
+
+        return null;
     }
 
     /// <summary>"BEARER abc" / "Bearer abc" / "abc" → "abc".</summary>

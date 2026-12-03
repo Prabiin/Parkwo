@@ -67,6 +67,17 @@ public class FonepayTests
     }
 
     [Fact]
+    public async Task Requests_carry_a_content_length_not_a_chunked_body()
+    {
+        var fonepay = new FakeFonepay((HttpStatusCode.OK, LoginOk()), (HttpStatusCode.OK, QrOk));
+
+        await Create(fonepay).InitiateAsync(Reference, 10000, "a", PaymentFlowEnum.Prepaid, null, null, null);
+
+        // FoneBiz answers a chunked (length-less) body with a bare 500.
+        Assert.All(fonepay.Requests, r => Assert.True(r.ContentLength > 0));
+    }
+
+    [Fact]
     public async Task The_token_is_reused_until_it_expires()
     {
         var fonepay = new FakeFonepay((HttpStatusCode.OK, LoginOk()), (HttpStatusCode.OK, QrOk), (HttpStatusCode.OK, QrOk));
@@ -113,8 +124,11 @@ public class FonepayTests
     {
         var fonepay = new FakeFonepay((HttpStatusCode.Unauthorized, """{ "message": "Bad credentials" }"""));
 
-        await Assert.ThrowsAsync<PaymentGatewayException>(() =>
+        var ex = await Assert.ThrowsAsync<PaymentGatewayException>(() =>
             Create(fonepay).InitiateAsync(Reference, 10000, "a", PaymentFlowEnum.Prepaid, null, null, null));
+
+        // Fonepay's own reason reaches the staff screen, not just the status.
+        Assert.Contains("Bad credentials", ex.Message);
     }
 
     [Fact]
@@ -160,7 +174,7 @@ public class FonepayTests
             new FonepayTokenCache(),
             NullLogger<FonepayPaymentGateway>.Instance);
 
-    private sealed record Recorded(string Url, string? Authorization, string? Origin, string? Referer, JsonElement Body);
+    private sealed record Recorded(string Url, string? Authorization, string? Origin, string? Referer, JsonElement Body, long? ContentLength = null);
 
     private sealed class FakeFonepay(params (HttpStatusCode Status, string Body)[] replies) : HttpMessageHandler
     {
@@ -170,6 +184,7 @@ public class FonepayTests
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
+            var contentLength = request.Content?.Headers.ContentLength;
             var body = request.Content is null
                 ? default
                 : JsonDocument.Parse(await request.Content.ReadAsStringAsync(cancellationToken)).RootElement.Clone();
@@ -179,7 +194,8 @@ public class FonepayTests
                 request.Headers.Authorization?.ToString(),
                 request.Headers.TryGetValues("Origin", out var o) ? o.Single() : null,
                 request.Headers.Referrer?.ToString(),
-                body));
+                body,
+                contentLength));
 
             var (status, text) = replies[next++];
             return new HttpResponseMessage(status) { Content = new StringContent(text) };
