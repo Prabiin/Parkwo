@@ -57,7 +57,6 @@ public sealed class GetDashboardQueryHandler(IApplicationDbContext context, ICur
         async Task AddCard(string menuKey, string action, string key, string title, Func<Task<object>> dataFactory)
         {
             if (!HasPermission(permissions, menuKey, action)) return;
-            if (isClient && !IsClientAllowed(menuKey)) return;
             cards.Add(new DashboardCardResponse(key, title, await dataFactory()));
         }
 
@@ -154,43 +153,42 @@ public sealed class GetDashboardQueryHandler(IApplicationDbContext context, ICur
             };
         });
 
-        if (!isClient)
+        // Cards follow the role's permissions: whoever assigns the role decides
+        // what a client user sees.
+        await AddCard("Providers", "List", "providers", "Providers", async () =>
         {
-            await AddCard("Providers", "List", "providers", "Providers", async () =>
-            {
-                var q = context.ParkingProviders.AsNoTracking();
-                return new { total = await q.CountAsync(cancellationToken) };
-            });
+            var q = context.ParkingProviders.AsNoTracking();
+            return new { total = await q.CountAsync(cancellationToken) };
+        });
 
-            await AddCard("Organizations", "List", "organizations", "Organizations", async () =>
+        await AddCard("Organizations", "List", "organizations", "Organizations", async () =>
+        {
+            var q = context.Organizations.AsNoTracking();
+            return new
             {
-                var q = context.Organizations.AsNoTracking();
-                return new
-                {
-                    total = await q.CountAsync(cancellationToken),
-                    pending = await q.CountAsync(o => o.ApprovalStatus == ApprovalStatusEnum.Pending, cancellationToken),
-                };
-            });
+                total = await q.CountAsync(cancellationToken),
+                pending = await q.CountAsync(o => o.ApprovalStatus == ApprovalStatusEnum.Pending, cancellationToken),
+            };
+        });
 
-            await AddCard("Riders", "List", "rider-growth", "Rider Growth", async () =>
-                await GetRiderTrendAsync(cancellationToken));
+        await AddCard("Riders", "List", "rider-growth", "Rider Growth", async () =>
+            await GetRiderTrendAsync(cancellationToken));
 
-            await AddCard("Riders", "List", "riders", "Riders", async () =>
+        await AddCard("Riders", "List", "riders", "Riders", async () =>
+        {
+            var q = context.Users.AsNoTracking();
+            return new { total = await q.CountAsync(cancellationToken) };
+        });
+
+        await AddCard("User", "List", "users", "BackOffice Users", async () =>
+        {
+            var q = context.BackOfficeUsers.AsNoTracking().Where(u => !u.IsDeleted);
+            return new
             {
-                var q = context.Users.AsNoTracking();
-                return new { total = await q.CountAsync(cancellationToken) };
-            });
-
-            await AddCard("User", "List", "users", "BackOffice Users", async () =>
-            {
-                var q = context.BackOfficeUsers.AsNoTracking().Where(u => !u.IsDeleted);
-                return new
-                {
-                    total = await q.CountAsync(cancellationToken),
-                    active = await q.CountAsync(u => u.IsActive, cancellationToken),
-                };
-            });
-        }
+                total = await q.CountAsync(cancellationToken),
+                active = await q.CountAsync(u => u.IsActive, cancellationToken),
+            };
+        });
 
         return Result<GetDashboardResponse>.Success(new GetDashboardResponse(scope.AccountType, scope.CustomerProviderId, cards));
     }
@@ -308,9 +306,6 @@ public sealed class GetDashboardQueryHandler(IApplicationDbContext context, ICur
 
     private static bool HasPermission(HashSet<string> permissions, string menuKey, string action)
         => permissions.Contains("*:*") || permissions.Contains($"{menuKey}:{action}");
-
-    private static bool IsClientAllowed(string menuKey)
-        => menuKey is "Dashboard" or "Facilities" or "Bookings" or "Payments" or "OverstayPayments" or "Reviews" or "Withdrawals";
 
     private sealed record EarningsRow(DateTimeOffset PaidAtUtc, long AmountPaisa, PaymentMethodEnum Method);
 }

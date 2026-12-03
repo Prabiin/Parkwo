@@ -15,6 +15,7 @@ using ParkingApp.Application.Payments.Commands.CreateWalkIn;
 using ParkingApp.Application.Payments.Commands.CreateWalkInOverstay;
 using ParkingApp.Application.Payments.Commands.VerifyWalkIn;
 using ParkingApp.Application.Payments.Commands.VerifyWalkInOverstay;
+using ParkingApp.Application.Payments.Queries.GetPaymentGateways;
 using ParkingApp.Domain.Common.Enums;
 using ParkingApp.Infrastructure.Auth;
 
@@ -38,6 +39,9 @@ public class WalkInApi : EndpointGroupBase
             .MapGet(List, "", "")
             // Exit fallback: the vehicles still parked under a phone number.
             .MapGet(LookupByPhone, "lookup", "")
+            // Which gateways the pay screen can offer, including staff-only
+            // ones (Fonepay QR). An empty list means only cash is available.
+            .MapGet(PaymentGatewayOptions, "payment-gateways", "")
             // The one shared gate pass, issued to the staff device to show the rider.
             .MapGet(GetPass, "{bookingId}/pass", "")
             .MapPost(InitiatePayment, "{bookingId}/pay", "")
@@ -81,6 +85,11 @@ public class WalkInApi : EndpointGroupBase
         Guid facilityId, string phone, CancellationToken cancellationToken)
         => await ExecuteQuery<FindWalkInByPhoneQuery, FindWalkInByPhoneResponse>(sender,
             new FindWalkInByPhoneQuery(facilityId, phone), serviceProvider, cancellationToken);
+
+    private static async Task<IResult> PaymentGatewayOptions(ISender sender, IServiceProvider serviceProvider,
+        CancellationToken cancellationToken)
+        => await ExecuteQuery<GetPaymentGatewaysQuery, GetPaymentGatewaysResponse>(sender,
+            new GetPaymentGatewaysQuery(ForStaff: true), serviceProvider, cancellationToken);
 
     private static async Task<IResult> GetPass(ISender sender, IServiceProvider serviceProvider,
         Guid bookingId, CancellationToken cancellationToken)

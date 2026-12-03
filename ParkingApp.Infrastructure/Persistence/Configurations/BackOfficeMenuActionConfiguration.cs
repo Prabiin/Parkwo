@@ -29,11 +29,6 @@ public class BackOfficeMenuActionConfiguration : IEntityTypeConfiguration<BackOf
     private static readonly Guid ActionStaffEditId = new("5da07fc4-be60-419d-c285-4fa0317be96d");
     private static readonly Guid ActionStaffDeleteId = new("6eb180d5-cf71-42ae-d396-50b1428cf9a7");
 
-    private static readonly Guid ActionPaidParkingsListId = new("7fc291e6-d082-43bf-e4a7-61c2539d0ab8");
-    private static readonly Guid ActionPaidParkingsViewId = new("80d3a2f7-e193-44c0-f5b8-72d364ae1bc9");
-    private static readonly Guid ActionPaidParkingsAddId = new("91e4b308-f2a4-45d1-06c9-83e475bf2cda");
-    private static readonly Guid ActionPaidParkingsEditId = new("a2f5c419-03b5-46e2-17da-94f586c03deb");
-    private static readonly Guid ActionPaidParkingsDeleteId = new("b306d52a-14c6-47f3-28eb-a50697d14efc");
 
     private static readonly Guid ActionFacilitiesListId = new("c417e63b-25d7-4804-39fc-b617a8e25f0d");
     private static readonly Guid ActionFacilitiesViewId = new("d528f74c-36e8-4915-4a0d-c728b9f3601e");
@@ -47,11 +42,6 @@ public class BackOfficeMenuActionConfiguration : IEntityTypeConfiguration<BackOf
     private static readonly Guid ActionProvidersEditId = new("4c9f0eb3-ad5f-408c-b174-3e9f206ad785");
     private static readonly Guid ActionProvidersDeleteId = new("5da01fc4-be60-419d-c285-4fa0317be896");
 
-    private static readonly Guid ActionRidersManagementListId = new("6eb12fd6-d082-43bf-e4a7-61c2539d0a97");
-    private static readonly Guid ActionRidersManagementViewId = new("7fc230e7-e193-44c0-f5b8-72d364ae1ba8");
-    private static readonly Guid ActionRidersManagementAddId = new("80d341f8-f2a4-45d1-06c9-83e475bf2cb9");
-    private static readonly Guid ActionRidersManagementEditId = new("91e45209-03b5-46e2-17da-94f586c03dca");
-    private static readonly Guid ActionRidersManagementDeleteId = new("a2f5631a-14c6-47f3-28eb-a50697d14edb");
 
     private static readonly Guid ActionLicensesListId = new("b306742b-25d7-4804-39fc-b617a8e25f0c");
     private static readonly Guid ActionLicensesViewId = new("c417853c-36e8-4915-4a0d-c728b9f3601d");
@@ -359,66 +349,6 @@ public class BackOfficeMenuActionConfiguration : IEntityTypeConfiguration<BackOf
             },
             new BackOfficeMenuAction
             {
-                Id = ActionPaidParkingsListId,
-                MenuKey = "PaidParkings",
-                ActionKey = "List",
-                DisplayName = "List Paid Parkings",
-                IsActive = true,
-                CreatedAtUtc = SeedTime,
-                UpdatedAtUtc = null,
-                CreatedBy = null,
-                UpdatedBy = null
-            },
-            new BackOfficeMenuAction
-            {
-                Id = ActionPaidParkingsViewId,
-                MenuKey = "PaidParkings",
-                ActionKey = "View",
-                DisplayName = "View Paid Parkings",
-                IsActive = true,
-                CreatedAtUtc = SeedTime,
-                UpdatedAtUtc = null,
-                CreatedBy = null,
-                UpdatedBy = null
-            },
-            new BackOfficeMenuAction
-            {
-                Id = ActionPaidParkingsAddId,
-                MenuKey = "PaidParkings",
-                ActionKey = "Add",
-                DisplayName = "Add Paid Parking",
-                IsActive = true,
-                CreatedAtUtc = SeedTime,
-                UpdatedAtUtc = null,
-                CreatedBy = null,
-                UpdatedBy = null
-            },
-            new BackOfficeMenuAction
-            {
-                Id = ActionPaidParkingsEditId,
-                MenuKey = "PaidParkings",
-                ActionKey = "Edit",
-                DisplayName = "Edit Paid Parking",
-                IsActive = true,
-                CreatedAtUtc = SeedTime,
-                UpdatedAtUtc = null,
-                CreatedBy = null,
-                UpdatedBy = null
-            },
-            new BackOfficeMenuAction
-            {
-                Id = ActionPaidParkingsDeleteId,
-                MenuKey = "PaidParkings",
-                ActionKey = "Delete",
-                DisplayName = "Delete Paid Parking",
-                IsActive = true,
-                CreatedAtUtc = SeedTime,
-                UpdatedAtUtc = null,
-                CreatedBy = null,
-                UpdatedBy = null
-            },
-            new BackOfficeMenuAction
-            {
                 Id = ActionFacilitiesListId,
                 MenuKey = "Facilities",
                 ActionKey = "List",
@@ -531,66 +461,6 @@ public class BackOfficeMenuActionConfiguration : IEntityTypeConfiguration<BackOf
                 MenuKey = "Providers",
                 ActionKey = "Delete",
                 DisplayName = "Delete Parking Provider",
-                IsActive = true,
-                CreatedAtUtc = SeedTime,
-                UpdatedAtUtc = null,
-                CreatedBy = null,
-                UpdatedBy = null
-            },
-            new BackOfficeMenuAction
-            {
-                Id = ActionRidersManagementListId,
-                MenuKey = "RidersManagement",
-                ActionKey = "List",
-                DisplayName = "List Riders Management",
-                IsActive = true,
-                CreatedAtUtc = SeedTime,
-                UpdatedAtUtc = null,
-                CreatedBy = null,
-                UpdatedBy = null
-            },
-            new BackOfficeMenuAction
-            {
-                Id = ActionRidersManagementViewId,
-                MenuKey = "RidersManagement",
-                ActionKey = "View",
-                DisplayName = "View Riders Management",
-                IsActive = true,
-                CreatedAtUtc = SeedTime,
-                UpdatedAtUtc = null,
-                CreatedBy = null,
-                UpdatedBy = null
-            },
-            new BackOfficeMenuAction
-            {
-                Id = ActionRidersManagementAddId,
-                MenuKey = "RidersManagement",
-                ActionKey = "Add",
-                DisplayName = "Add Riders Management",
-                IsActive = true,
-                CreatedAtUtc = SeedTime,
-                UpdatedAtUtc = null,
-                CreatedBy = null,
-                UpdatedBy = null
-            },
-            new BackOfficeMenuAction
-            {
-                Id = ActionRidersManagementEditId,
-                MenuKey = "RidersManagement",
-                ActionKey = "Edit",
-                DisplayName = "Edit Riders Management",
-                IsActive = true,
-                CreatedAtUtc = SeedTime,
-                UpdatedAtUtc = null,
-                CreatedBy = null,
-                UpdatedBy = null
-            },
-            new BackOfficeMenuAction
-            {
-                Id = ActionRidersManagementDeleteId,
-                MenuKey = "RidersManagement",
-                ActionKey = "Delete",
-                DisplayName = "Delete Riders Management",
                 IsActive = true,
                 CreatedAtUtc = SeedTime,
                 UpdatedAtUtc = null,

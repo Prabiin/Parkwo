@@ -1,5 +1,6 @@
 using ParkingApp.Application.Common;
 using ParkingApp.Application.Common.Cqrs;
+using ParkingApp.Application.Common.Helpers;
 using ParkingApp.Application.Common.Interfaces;
 using ParkingApp.Domain.Common.Enums;
 
@@ -8,9 +9,10 @@ namespace ParkingApp.Application.Payments.Queries.GetPaymentGateways;
 /// <summary>
 /// Which payment methods the checkout screen should offer. Only registered
 /// gateways come back — if no credentials are configured, the list is empty
-/// and the app shows payments as unavailable.
+/// and the app shows payments as unavailable. <paramref name="ForStaff"/>
+/// adds the staff-only gateways (Fonepay QR) for the walk-in desk.
 /// </summary>
-public sealed record GetPaymentGatewaysQuery
+public sealed record GetPaymentGatewaysQuery(bool ForStaff = false)
     : IRequestResult<GetPaymentGatewaysQuery, GetPaymentGatewaysResponse>;
 
 public sealed class GetPaymentGatewaysQueryHandler(
@@ -23,11 +25,15 @@ public sealed class GetPaymentGatewaysQueryHandler(
     {
         var options = registered
             .Select(g => g.Gateway)
+            .Where(g => request.ForStaff || !PaymentGateways.IsStaffOnly(g))
+            .Distinct()
             .OrderBy(g => g)
             .Select(g => new PaymentGatewayOption(
                 g,
                 g.ToDescription(),
-                $"Pay with {g.ToDescription()}."))
+                PaymentGateways.IsStaffOnly(g)
+                    ? $"Show a {g.ToDescription()} QR for the rider to scan, then confirm once paid."
+                    : $"Pay with {g.ToDescription()}."))
             .ToList();
 
         var methods = new List<PaymentMethodOption>();

@@ -583,51 +583,6 @@ namespace ParkingApp.Infrastructure.Persistence.Migrations
                         },
                         new
                         {
-                            Id = new Guid("7fc291e6-d082-43bf-e4a7-61c2539d0ab8"),
-                            ActionKey = "List",
-                            CreatedAtUtc = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            DisplayName = "List Paid Parkings",
-                            IsActive = true,
-                            MenuKey = "PaidParkings"
-                        },
-                        new
-                        {
-                            Id = new Guid("80d3a2f7-e193-44c0-f5b8-72d364ae1bc9"),
-                            ActionKey = "View",
-                            CreatedAtUtc = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            DisplayName = "View Paid Parkings",
-                            IsActive = true,
-                            MenuKey = "PaidParkings"
-                        },
-                        new
-                        {
-                            Id = new Guid("91e4b308-f2a4-45d1-06c9-83e475bf2cda"),
-                            ActionKey = "Add",
-                            CreatedAtUtc = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            DisplayName = "Add Paid Parking",
-                            IsActive = true,
-                            MenuKey = "PaidParkings"
-                        },
-                        new
-                        {
-                            Id = new Guid("a2f5c419-03b5-46e2-17da-94f586c03deb"),
-                            ActionKey = "Edit",
-                            CreatedAtUtc = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            DisplayName = "Edit Paid Parking",
-                            IsActive = true,
-                            MenuKey = "PaidParkings"
-                        },
-                        new
-                        {
-                            Id = new Guid("b306d52a-14c6-47f3-28eb-a50697d14efc"),
-                            ActionKey = "Delete",
-                            CreatedAtUtc = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            DisplayName = "Delete Paid Parking",
-                            IsActive = true,
-                            MenuKey = "PaidParkings"
-                        },
-                        new
-                        {
                             Id = new Guid("c417e63b-25d7-4804-39fc-b617a8e25f0d"),
                             ActionKey = "List",
                             CreatedAtUtc = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
@@ -715,51 +670,6 @@ namespace ParkingApp.Infrastructure.Persistence.Migrations
                             DisplayName = "Delete Parking Provider",
                             IsActive = true,
                             MenuKey = "Providers"
-                        },
-                        new
-                        {
-                            Id = new Guid("6eb12fd6-d082-43bf-e4a7-61c2539d0a97"),
-                            ActionKey = "List",
-                            CreatedAtUtc = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            DisplayName = "List Riders Management",
-                            IsActive = true,
-                            MenuKey = "RidersManagement"
-                        },
-                        new
-                        {
-                            Id = new Guid("7fc230e7-e193-44c0-f5b8-72d364ae1ba8"),
-                            ActionKey = "View",
-                            CreatedAtUtc = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            DisplayName = "View Riders Management",
-                            IsActive = true,
-                            MenuKey = "RidersManagement"
-                        },
-                        new
-                        {
-                            Id = new Guid("80d341f8-f2a4-45d1-06c9-83e475bf2cb9"),
-                            ActionKey = "Add",
-                            CreatedAtUtc = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            DisplayName = "Add Riders Management",
-                            IsActive = true,
-                            MenuKey = "RidersManagement"
-                        },
-                        new
-                        {
-                            Id = new Guid("91e45209-03b5-46e2-17da-94f586c03dca"),
-                            ActionKey = "Edit",
-                            CreatedAtUtc = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            DisplayName = "Edit Riders Management",
-                            IsActive = true,
-                            MenuKey = "RidersManagement"
-                        },
-                        new
-                        {
-                            Id = new Guid("a2f5631a-14c6-47f3-28eb-a50697d14edb"),
-                            ActionKey = "Delete",
-                            CreatedAtUtc = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            DisplayName = "Delete Riders Management",
-                            IsActive = true,
-                            MenuKey = "RidersManagement"
                         },
                         new
                         {

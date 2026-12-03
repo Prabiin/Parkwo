@@ -47,6 +47,10 @@ public sealed class CreateOverstayPaymentCommandHandler(
             && (!Enum.IsDefined(gateway) || gateway == PaymentGatewayEnum.None))
             return Result<CreateOverstayPaymentResponse>.Failure("Select an online payment gateway.", 400);
 
+        if (PaymentGateways.IsStaffOnly(gateway))
+            return Result<CreateOverstayPaymentResponse>.Failure(
+                $"{gateway.ToDescription()} is only available at the gate, through parking staff.", 400);
+
         var booking = await context.Bookings
             .FirstOrDefaultAsync(b => b.Id == request.BookingId, cancellationToken);
 

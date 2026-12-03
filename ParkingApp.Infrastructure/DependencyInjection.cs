@@ -199,6 +199,23 @@ public static class DependencyInjection
             });
         }
 
+        // Fonepay dynamic QR (staff devices only). Same posture as Khalti:
+        // registered only when the FoneBiz login and merchant/terminal ids are
+        // all set, otherwise staff simply are not offered Fonepay.
+        var fonepaySettings = configuration.GetSection(FonepaySettings.SectionName).Get<FonepaySettings>();
+        if (fonepaySettings is { IsConfigured: true })
+        {
+            services.AddSingleton(fonepaySettings);
+            services.AddSingleton<FonepayTokenCache>();
+            // Named: Khalti's typed client already uses the default name
+            // ("IPaymentGateway"), and two gateways must not share one client.
+            services.AddHttpClient<IPaymentGateway, FonepayPaymentGateway>("Fonepay", client =>
+            {
+                client.BaseAddress = new Uri(fonepaySettings.BaseUrl.TrimEnd('/') + "/");
+                client.Timeout = TimeSpan.FromSeconds(20);
+            });
+        }
+
         services.AddAuthentication(options =>
         {
             options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;

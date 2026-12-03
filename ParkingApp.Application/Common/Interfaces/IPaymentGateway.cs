@@ -19,7 +19,14 @@ public enum PaymentHandoffModeEnum
     FormPost = 3,
 
     /// <summary>No gateway handoff: the rider pays staff in cash and waits for confirmation.</summary>
-    Manual = 4
+    Manual = 4,
+
+    /// <summary>
+    /// Draw <see cref="PaymentHandoffRequest.Payload"/> as a QR code on the staff
+    /// screen for the rider to scan with any banking or wallet app (Fonepay
+    /// dynamic QR). Staff confirm with the verify button once it is paid.
+    /// </summary>
+    QrCode = 5
 }
 
 public sealed record PaymentHandoffRequest(

@@ -49,6 +49,10 @@ public sealed class CreatePaymentCommandHandler(
             && (!Enum.IsDefined(gateway) || gateway == PaymentGatewayEnum.None))
             return Result<CreatePaymentResponse>.Failure("Select an online payment gateway.", 400);
 
+        if (PaymentGateways.IsStaffOnly(gateway))
+            return Result<CreatePaymentResponse>.Failure(
+                $"{gateway.ToDescription()} is only available at the gate, through parking staff.", 400);
+
         var booking = await context.Bookings
             .FirstOrDefaultAsync(b => b.Id == request.BookingId, cancellationToken);
 

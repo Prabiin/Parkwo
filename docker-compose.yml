@@ -119,6 +119,14 @@ services:
       # prepaid return handler that moves a finished booking.
       - Khalti__OverstayReturnUrl=${KHALTI_OVERSTAY_RETURN_URL:-http://localhost:8080/payments/khalti/overstay/return}
       - Khalti__WebsiteUrl=${KHALTI_WEBSITE_URL:-http://localhost:8080}
+      # Fonepay dynamic QR for staff walk-ins. Leave FONEPAY_USERNAME empty and
+      # staff are not offered Fonepay. FoneBiz login + merchant/terminal ids.
+      - Fonepay__Username=${FONEPAY_USERNAME:-}
+      - Fonepay__Password=${FONEPAY_PASSWORD:-}
+      - Fonepay__CorporateCode=${FONEPAY_CORPORATE_CODE:-}
+      - Fonepay__LinkedMerchantId=${FONEPAY_LINKED_MERCHANT_ID:-0}
+      - Fonepay__SubMerchantId=${FONEPAY_SUB_MERCHANT_ID:-0}
+      - Fonepay__TerminalId=${FONEPAY_TERMINAL_ID:-0}
       # Staff password email. Leave EMAIL_PROVIDER empty to select the console
       # sender: the generated password is logged instead of posted, so an
       # unconfigured box keeps working for development and stays visibly

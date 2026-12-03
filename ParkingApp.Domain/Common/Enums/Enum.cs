@@ -185,7 +185,10 @@ public enum PaymentGatewayEnum
     [Description("None")]
     None = 0,
     [Description("Khalti")]
-    Khalti = 1
+    Khalti = 1,
+    /// <summary>Staff-only dynamic QR at the gate; confirmed by the staff verify button.</summary>
+    [Description("Fonepay")]
+    Fonepay = 2
 }
 
 public enum PaymentMethodEnum

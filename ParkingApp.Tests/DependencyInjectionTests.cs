@@ -6,6 +6,7 @@ using Microsoft.Extensions.Hosting;
 using ParkingApp.Application.Auth.Interfaces;
 using ParkingApp.Application.Common.Cqrs;
 using ParkingApp.Application.Common.Interfaces;
+using ParkingApp.Domain.Common.Enums;
 using ParkingApp.Infrastructure;
 using ParkingApp.Infrastructure.Auth;
 using ParkingApp.Infrastructure.Sms;
@@ -181,6 +182,52 @@ public class DependencyInjectionTests
         using var provider = services.BuildServiceProvider();
 
         Assert.IsType<ConsoleOtpSender>(provider.GetRequiredService<IOtpSender>());
+    }
+
+    [Fact]
+    public void Khalti_and_fonepay_register_side_by_side_on_separate_http_clients()
+    {
+        var services = BuildServices(new Dictionary<string, string?>
+        {
+            ["Khalti:SecretKey"] = "test_secret",
+            ["Khalti:BaseUrl"] = "https://dev.khalti.com/api/v2/",
+            ["Fonepay:Username"] = "user",
+            ["Fonepay:Password"] = "secret",
+            ["Fonepay:CorporateCode"] = "X7PB5BG",
+            ["Fonepay:LinkedMerchantId"] = "2027332",
+            ["Fonepay:SubMerchantId"] = "345678",
+            ["Fonepay:TerminalId"] = "234567"
+        });
+
+        using var provider = services.BuildServiceProvider();
+        var factory = provider.GetRequiredService<IHttpClientFactory>();
+
+        var gateways = provider.GetServices<ParkingApp.Application.Common.Interfaces.IPaymentGateway>()
+            .Select(g => g.Gateway)
+            .ToList();
+
+        Assert.Equal([PaymentGatewayEnum.Khalti, PaymentGatewayEnum.Fonepay], gateways);
+        // Each gateway keeps its own base address: a shared client name would
+        // point Khalti at Fonepay (or the other way round).
+        Assert.Equal("https://dev.khalti.com/api/v2/", factory.CreateClient("IPaymentGateway").BaseAddress?.ToString());
+        Assert.Equal("https://corporate-kong.fonepay.com/corporate/", factory.CreateClient("Fonepay").BaseAddress?.ToString());
+    }
+
+    [Fact]
+    public void Fonepay_is_not_offered_until_it_is_fully_configured()
+    {
+        var services = BuildServices(new Dictionary<string, string?>
+        {
+            ["Fonepay:Username"] = "user",
+            ["Fonepay:Password"] = "secret"
+            // no corporate code, merchant or terminal ids
+        });
+
+        using var provider = services.BuildServiceProvider();
+
+        Assert.DoesNotContain(
+            provider.GetServices<ParkingApp.Application.Common.Interfaces.IPaymentGateway>(),
+            g => g.Gateway == PaymentGatewayEnum.Fonepay);
     }
 
     private static ServiceCollection BuildServices(

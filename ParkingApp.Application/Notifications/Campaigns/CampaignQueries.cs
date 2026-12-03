@@ -21,7 +21,14 @@ public sealed record CampaignResponse(
     int FailedCount,
     DateTimeOffset? SentAtUtc,
     string? Error,
-    DateTimeOffset CreatedAtUtc);
+    DateTimeOffset CreatedAtUtc,
+    // Recipients with no registered phone (never logged in on the app, or
+    // their token was dropped as invalid).
+    int NoDeviceCount = 0,
+    // Still queued for the push job.
+    int PendingCount = 0,
+    // First push error Firebase returned for this campaign, if any.
+    string? PushError = null);
 
 public sealed record CampaignListResponse(
     IReadOnlyList<CampaignResponse> Items,
@@ -58,7 +65,7 @@ public sealed class GetNotificationCampaignsQueryHandler(IApplicationDbContext c
             .OrderByDescending(c => c.CreatedAtUtc)
             .Skip((request.Page - 1) * request.PageSize)
             .Take(request.PageSize)
-            .Select(CampaignProjection.Project)
+            .Select(CampaignProjection.Project(context.Notifications))
             .ToListAsync(cancellationToken);
 
         return Result<CampaignListResponse>.Success(new CampaignListResponse(items, request.Page, request.PageSize, totalCount));
@@ -77,7 +84,7 @@ public sealed class GetNotificationCampaignByIdQueryHandler(IApplicationDbContex
     {
         var campaign = await context.NotificationCampaigns.AsNoTracking()
             .Where(c => c.Id == request.CampaignId)
-            .Select(CampaignProjection.Project)
+            .Select(CampaignProjection.Project(context.Notifications))
             .FirstOrDefaultAsync(cancellationToken);
 
         return campaign is null
@@ -147,10 +154,24 @@ public sealed class GetCampaignAudienceOptionsQueryHandler(IApplicationDbContext
     }
 }
 
+/// <summary>
+/// Delivery counts come live from the campaign's inbox rows. "Sent" on the
+/// campaign only means it was fanned out; whether a phone got it is decided
+/// later by the notification dispatcher, row by row.
+/// </summary>
 internal static class CampaignProjection
 {
-    internal static System.Linq.Expressions.Expression<Func<Domain.NotificationCampaign, CampaignResponse>> Project
+    internal static System.Linq.Expressions.Expression<Func<Domain.NotificationCampaign, CampaignResponse>> Project(
+        IQueryable<Domain.Notification> notifications)
         => c => new CampaignResponse(
             c.Id, c.Title, c.Body, c.DataJson, c.Audience, c.TargetIdsJson, c.ScheduledAtUtc,
-            c.Status, c.RecipientCount, c.SentCount, c.FailedCount, c.SentAtUtc, c.Error, c.CreatedAtUtc);
+            c.Status, c.RecipientCount,
+            notifications.Count(n => n.CampaignId == c.Id && n.PushStatus == PushStatusEnum.Sent),
+            notifications.Count(n => n.CampaignId == c.Id && n.PushStatus == PushStatusEnum.Failed),
+            c.SentAtUtc, c.Error, c.CreatedAtUtc,
+            notifications.Count(n => n.CampaignId == c.Id && n.PushStatus == PushStatusEnum.NoDevices),
+            notifications.Count(n => n.CampaignId == c.Id
+                                     && (n.PushStatus == PushStatusEnum.Pending || n.PushStatus == PushStatusEnum.Sending)),
+            notifications.Where(n => n.CampaignId == c.Id && n.PushError != null)
+                .Select(n => n.PushError).FirstOrDefault());
 }

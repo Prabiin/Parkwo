@@ -131,15 +131,6 @@ public sealed class UpdateUserCommandHandler(
                 return Result<Unit>.Failure("Invalid client provider ID.", 400);
         }
 
-        var targetRoleId = request.RoleId ?? user.UserRole?.RoleId;
-        if (targetRoleId is not null)
-        {
-            var roleGuard = await BackOfficeClientPermissionGuard.ValidateRoleForAccountAsync(
-                context, targetRoleId.Value, targetAccountType, cancellationToken);
-            if (roleGuard is not null)
-                return Result<Unit>.Failure(roleGuard.Error!, roleGuard.StatusCode);
-        }
-
         if (request.AccountType.HasValue || request.CustomerProviderId.HasValue)
         {
             user.AccountType = targetAccountType;

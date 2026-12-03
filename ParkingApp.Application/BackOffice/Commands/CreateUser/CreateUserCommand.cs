@@ -111,11 +111,6 @@ public sealed class CreateUserCommandHandler(
             return Result<CreateUserResponse>.Failure("Invalid client provider ID.", 400);
         }
 
-        var roleGuard = await BackOfficeClientPermissionGuard.ValidateRoleForAccountAsync(
-            context, request.RoleId, request.AccountType, cancellationToken);
-        if (roleGuard is not null)
-            return Result<CreateUserResponse>.Failure(roleGuard.Error!, roleGuard.StatusCode);
-
         var password
  = PasswordGenerator.Generate();
 
