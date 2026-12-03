@@ -85,6 +85,14 @@ public sealed class CreateWalkInPaymentCommandHandler(
             .FirstOrDefaultAsync(cancellationToken);
 
         if (existing is not null
+            && existing.GatewayPaymentId is not null
+            && request.Method == PaymentMethodEnum.Online
+            && PaymentGateways.CanReissueHandoff(gateway))
+        {
+            return await ReissueAsync(existing, booking, cancellationToken);
+        }
+
+        if (existing is not null
             && (existing.GatewayPaymentId is not null || request.Method == PaymentMethodEnum.Cash))
             return Result<CreatePaymentResponse>.Failure(
                 "A payment for this walk-in is already in progress.", 409);
@@ -173,6 +181,53 @@ public sealed class CreateWalkInPaymentCommandHandler(
                 handoff.FormFields,
                 payment.AmountPaisa,
                 payment.Currency,
+                booking.HoldExpiresAtUtc));
+    }
+
+    /// <summary>
+    /// Draws the QR again for the attempt already on file: same payment row, same
+    /// reference (so the same remarks on the Fonepay side), same amount. No new
+    /// row is written, and a failure here never fails the attempt — the rider
+    /// may already have paid the earlier QR.
+    /// </summary>
+    private async Task<Result<CreatePaymentResponse>> ReissueAsync(
+        Payment existing,
+        Domain.Booking booking,
+        CancellationToken cancellationToken)
+    {
+        PaymentHandoffRequest handoff;
+        try
+        {
+            handoff = await PaymentGateways.Find(gateways, existing.Gateway).InitiateAsync(
+                existing.Id.ToString(),
+                existing.AmountPaisa,
+                $"Walk-in parking {existing.BookingId:N}",
+                PaymentFlowEnum.Prepaid,
+                booking.WalkInRiderName,
+                null,
+                booking.WalkInPhoneNumber,
+                cancellationToken);
+        }
+        catch (PaymentGatewayException ex)
+        {
+            return Result<CreatePaymentResponse>.Failure(ex.Message, 502);
+        }
+
+        return Result<CreatePaymentResponse>.Success(
+            new CreatePaymentResponse(
+                existing.Id,
+                existing.BookingId,
+                handoff.Gateway,
+                existing.Method,
+                existing.Method.ToDescription(),
+                existing.Status,
+                existing.Status.ToDescription(),
+                handoff.Mode,
+                handoff.Mode.ToDescription(),
+                handoff.Payload,
+                handoff.FormFields,
+                existing.AmountPaisa,
+                existing.Currency,
                 booking.HoldExpiresAtUtc));
     }
 }

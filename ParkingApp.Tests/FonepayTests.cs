@@ -146,6 +146,11 @@ public class FonepayTests
         Assert.Equal([PaymentGatewayEnum.Khalti, PaymentGatewayEnum.Fonepay], staff.Gateways.Select(g => g.Gateway));
         Assert.True(PaymentGateways.IsStaffOnly(PaymentGatewayEnum.Fonepay));
         Assert.False(PaymentGateways.IsStaffOnly(PaymentGatewayEnum.Khalti));
+
+        // A lost Fonepay QR is drawn again for the same attempt; a Khalti
+        // checkout is never re-opened that way.
+        Assert.True(PaymentGateways.CanReissueHandoff(PaymentGatewayEnum.Fonepay));
+        Assert.False(PaymentGateways.CanReissueHandoff(PaymentGatewayEnum.Khalti));
     }
 
     private static FonepayPaymentGateway Create(FakeFonepay fonepay)

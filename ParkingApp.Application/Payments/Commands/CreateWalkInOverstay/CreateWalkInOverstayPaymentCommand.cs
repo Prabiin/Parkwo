@@ -77,6 +77,51 @@ public sealed class CreateWalkInOverstayPaymentCommandHandler(
             return Result<CreateOverstayPaymentResponse>.Failure(
                 "The overstay for this booking has already been settled.", 409);
 
+        var live = attempts.FirstOrDefault(p => p.Gateway == gateway
+                                                && p.Status == PaymentStatusEnum.Initiated
+                                                && p.GatewayPaymentId is not null);
+
+        if (live is not null
+            && request.Method == PaymentMethodEnum.Online
+            && PaymentGateways.CanReissueHandoff(gateway))
+        {
+            // Same attempt, same reference, QR drawn again (see PaymentGateways).
+            PaymentHandoffRequest reissued;
+            try
+            {
+                reissued = await PaymentGateways.Find(gateways, gateway).InitiateAsync(
+                    live.Id.ToString(),
+                    live.AmountPaisa,
+                    $"Walk-in overstay for booking {booking.Id:N}",
+                    PaymentFlowEnum.Overstay,
+                    booking.WalkInRiderName,
+                    null,
+                    booking.WalkInPhoneNumber,
+                    cancellationToken);
+            }
+            catch (PaymentGatewayException ex)
+            {
+                return Result<CreateOverstayPaymentResponse>.Failure(ex.Message, 502);
+            }
+
+            return Result<CreateOverstayPaymentResponse>.Success(
+                new CreateOverstayPaymentResponse(
+                    live.Id,
+                    booking.Id,
+                    reissued.Gateway,
+                    PaymentMethodEnum.Online,
+                    PaymentMethodEnum.Online.ToDescription(),
+                    live.Status,
+                    live.Status.ToDescription(),
+                    reissued.Mode,
+                    reissued.Mode.ToDescription(),
+                    reissued.Payload,
+                    reissued.FormFields,
+                    BookingPricing.ToNpr(live.AmountPaisa),
+                    "NPR",
+                    booking.OverstayBillableHours ?? 1));
+        }
+
         if (attempts.Any(p => p.Gateway == gateway
                               && p.Status == PaymentStatusEnum.Initiated
                               && (p.GatewayPaymentId is not null || request.Method == PaymentMethodEnum.Cash)))
