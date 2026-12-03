@@ -29,6 +29,8 @@ public sealed class FonepayPaymentGateway(
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     private static readonly JsonElement EmptyObject = JsonDocument.Parse("{}").RootElement.Clone();
 
+    public const string UserAgent = "Parkwo/1.0";
+
     /// <summary>Kept short: it shows on the merchant's transaction list and slip.</summary>
     public const int RemarksLength = 12;
 
@@ -133,6 +135,11 @@ public sealed class FonepayPaymentGateway(
         };
         request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
 
+        // HttpClient sends no User-Agent by default. The same login from Postman
+        // (which sends one) succeeds while ours got a bare 500 "Error", so we
+        // always identify ourselves rather than rely on FoneBiz tolerating it.
+        request.Headers.UserAgent.ParseAdd(UserAgent);
+
         // The FoneBiz API only answers requests that look like they come from
         // its own web portal.
         var origin = settings.PortalOrigin.TrimEnd('/');
@@ -167,11 +174,20 @@ public sealed class FonepayPaymentGateway(
             // Never log the request: it carries the password. Fonepay's own
             // answer is safe to pass on, and it is what says *why* (wrong
             // corporate code, locked user, …).
+            // FoneBiz often answers just "message": "Error", with the real cause
+            // in a code or an errors list, so the whole reply is logged (it is
+            // Fonepay's answer, not our request, and holds no password).
             var reason = ReasonFrom(json);
-            logger.LogError("Fonepay login failed for user {User}, corporate {Corporate}: {Status} {Reason}",
-                settings.Username, settings.CorporateCode, (int)response.StatusCode, reason);
+            var code = CodeFrom(json);
+            logger.LogError(
+                "Fonepay login failed for user {User}, corporate {Corporate}, client {Client}: {Status}. Fonepay replied: {Reply}",
+                settings.Username, settings.CorporateCode, settings.ClientCode, (int)response.StatusCode,
+                Truncate(json.GetRawText(), 2000));
             throw new PaymentGatewayException(
-                $"Fonepay login failed ({(int)response.StatusCode}{(reason is null ? "" : $": {reason}")}).");
+                $"Fonepay login failed ({(int)response.StatusCode}"
+                + (reason is null ? "" : $": {reason}")
+                + (code is null ? "" : $", code {code}")
+                + ").");
         }
 
         var lifetime = json.TryGetProperty("expireTime", out var e) && e.TryGetInt32(out var seconds) && seconds > 0
@@ -197,6 +213,30 @@ public sealed class FonepayPaymentGateway(
 
         return null;
     }
+
+    /// <summary>Fonepay's error code, if its answer carries one.</summary>
+    internal static string? CodeFrom(JsonElement json)
+    {
+        foreach (var name in new[] { "code", "errorCode", "status" })
+        {
+            if (!json.TryGetProperty(name, out var value))
+                continue;
+
+            var text = value.ValueKind switch
+            {
+                JsonValueKind.String => value.GetString(),
+                JsonValueKind.Number => value.GetRawText(),
+                _ => null
+            };
+
+            if (!string.IsNullOrWhiteSpace(text))
+                return Truncate(text.Trim(), 50);
+        }
+
+        return null;
+    }
+
+    private static string Truncate(string text, int max) => text.Length <= max ? text : text[..max];
 
     /// <summary>"BEARER abc" / "Bearer abc" / "abc" → "abc".</summary>
     public static string? StripScheme(string? value)

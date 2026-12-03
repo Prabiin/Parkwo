@@ -75,6 +75,8 @@ public class FonepayTests
 
         // FoneBiz answers a chunked (length-less) body with a bare 500.
         Assert.All(fonepay.Requests, r => Assert.True(r.ContentLength > 0));
+        // ...and a login without a User-Agent the same way.
+        Assert.All(fonepay.Requests, r => Assert.Equal(FonepayPaymentGateway.UserAgent, r.UserAgent));
     }
 
     [Fact]
@@ -174,7 +176,7 @@ public class FonepayTests
             new FonepayTokenCache(),
             NullLogger<FonepayPaymentGateway>.Instance);
 
-    private sealed record Recorded(string Url, string? Authorization, string? Origin, string? Referer, JsonElement Body, long? ContentLength = null);
+    private sealed record Recorded(string Url, string? Authorization, string? Origin, string? Referer, JsonElement Body, long? ContentLength = null, string? UserAgent = null);
 
     private sealed class FakeFonepay(params (HttpStatusCode Status, string Body)[] replies) : HttpMessageHandler
     {
@@ -195,7 +197,8 @@ public class FonepayTests
                 request.Headers.TryGetValues("Origin", out var o) ? o.Single() : null,
                 request.Headers.Referrer?.ToString(),
                 body,
-                contentLength));
+                contentLength,
+                request.Headers.UserAgent.ToString()));
 
             var (status, text) = replies[next++];
             return new HttpResponseMessage(status) { Content = new StringContent(text) };
