@@ -2169,6 +2169,10 @@ namespace ParkingApp.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset?>("PaidAtUtc")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("QrPayload")
+                        .HasMaxLength(1024)
+                        .HasColumnType("character varying(1024)");
+
                     b.Property<int>("Status")
                         .HasColumnType("integer");
 
@@ -2503,6 +2507,10 @@ namespace ParkingApp.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTimeOffset?>("PaidAtUtc")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("QrPayload")
+                        .HasMaxLength(1024)
+                        .HasColumnType("character varying(1024)");
 
                     b.Property<int>("Status")
                         .HasColumnType("integer");

@@ -48,6 +48,10 @@ public sealed class CreateWalkInOverstayPaymentCommandHandler(
             && (!Enum.IsDefined(gateway) || gateway == PaymentGatewayEnum.None))
             return Result<CreateOverstayPaymentResponse>.Failure("Select an online payment gateway.", 400);
 
+        if (PaymentGateways.IsRiderOnly(gateway))
+            return Result<CreateOverstayPaymentResponse>.Failure(
+                $"{gateway.ToDescription()} works only in the rider app. Use Fonepay QR or cash at the gate.", 400);
+
         if (!await GateAccess.CanScanAsync(context, staffId.Value, request.FacilityId, cancellationToken))
             return Result<CreateOverstayPaymentResponse>.Failure(
                 "You are not authorised to take payments at this facility.", 403);
@@ -81,42 +85,32 @@ public sealed class CreateWalkInOverstayPaymentCommandHandler(
                                                 && p.Status == PaymentStatusEnum.Initiated
                                                 && p.GatewayPaymentId is not null);
 
-        if (live is not null
-            && request.Method == PaymentMethodEnum.Online
-            && PaymentGateways.CanReissueHandoff(gateway))
-        {
-            // Same attempt, same reference, QR drawn again (see PaymentGateways).
-            PaymentHandoffRequest reissued;
-            try
-            {
-                reissued = await PaymentGateways.Find(gateways, gateway).InitiateAsync(
-                    live.Id.ToString(),
-                    live.AmountPaisa,
-                    $"Walk-in overstay for booking {booking.Id:N}",
-                    PaymentFlowEnum.Overstay,
-                    booking.WalkInRiderName,
-                    null,
-                    booking.WalkInPhoneNumber,
-                    cancellationToken);
-            }
-            catch (PaymentGatewayException ex)
-            {
-                return Result<CreateOverstayPaymentResponse>.Failure(ex.Message, 502);
-            }
+        var storedQr = live is not null
+                       && request.Method == PaymentMethodEnum.Online
+                       && PaymentGateways.CanReissueHandoff(gateway)
+            ? await context.OverstayPayments.AsNoTracking()
+                .Where(p => p.Id == live.Id)
+                .Select(p => p.QrPayload)
+                .FirstOrDefaultAsync(cancellationToken)
+            : null;
 
+        if (live is not null && storedQr is not null)
+        {
+            // The QR already issued for this attempt, shown again as stored:
+            // same prn and amount, so only one chargeable QR ever exists.
             return Result<CreateOverstayPaymentResponse>.Success(
                 new CreateOverstayPaymentResponse(
                     live.Id,
                     booking.Id,
-                    reissued.Gateway,
+                    gateway,
                     PaymentMethodEnum.Online,
                     PaymentMethodEnum.Online.ToDescription(),
                     live.Status,
                     live.Status.ToDescription(),
-                    reissued.Mode,
-                    reissued.Mode.ToDescription(),
-                    reissued.Payload,
-                    reissued.FormFields,
+                    PaymentHandoffModeEnum.QrCode,
+                    PaymentHandoffModeEnum.QrCode.ToDescription(),
+                    storedQr,
+                    null,
                     BookingPricing.ToNpr(live.AmountPaisa),
                     "NPR",
                     booking.OverstayBillableHours ?? 1));
@@ -192,7 +186,9 @@ public sealed class CreateWalkInOverstayPaymentCommandHandler(
             return Result<CreateOverstayPaymentResponse>.Failure(ex.Message, 502);
         }
 
-        payment.AttachGatewayPaymentId(handoff.GatewayPaymentId);
+        payment.AttachGatewayPaymentId(
+            handoff.GatewayPaymentId,
+            handoff.Mode == PaymentHandoffModeEnum.QrCode ? handoff.Payload : null);
         await context.SaveChangesAsync(cancellationToken);
 
         return Result<CreateOverstayPaymentResponse>.Success(

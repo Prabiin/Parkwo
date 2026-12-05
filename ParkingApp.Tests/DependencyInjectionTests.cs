@@ -191,12 +191,10 @@ public class DependencyInjectionTests
         {
             ["Khalti:SecretKey"] = "test_secret",
             ["Khalti:BaseUrl"] = "https://dev.khalti.com/api/v2/",
+            ["Fonepay:MerchantCode"] = "NBQM",
             ["Fonepay:Username"] = "user",
             ["Fonepay:Password"] = "secret",
-            ["Fonepay:CorporateCode"] = "X7PB5BG",
-            ["Fonepay:LinkedMerchantId"] = "2027332",
-            ["Fonepay:SubMerchantId"] = "345678",
-            ["Fonepay:TerminalId"] = "234567"
+            ["Fonepay:SecretKey"] = "a7e3512f5032480a83137793cb2021dc"
         });
 
         using var provider = services.BuildServiceProvider();
@@ -210,7 +208,7 @@ public class DependencyInjectionTests
         // Each gateway keeps its own base address: a shared client name would
         // point Khalti at Fonepay (or the other way round).
         Assert.Equal("https://dev.khalti.com/api/v2/", factory.CreateClient("IPaymentGateway").BaseAddress?.ToString());
-        Assert.Equal("https://corporate-kong.fonepay.com/corporate/", factory.CreateClient("Fonepay").BaseAddress?.ToString());
+        Assert.Equal(ParkingApp.Application.Configuration.FonepaySettings.DevBaseUrl, factory.CreateClient("Fonepay").BaseAddress?.ToString());
     }
 
     [Fact]
@@ -219,8 +217,9 @@ public class DependencyInjectionTests
         var services = BuildServices(new Dictionary<string, string?>
         {
             ["Fonepay:Username"] = "user",
-            ["Fonepay:Password"] = "secret"
-            // no corporate code, merchant or terminal ids
+            ["Fonepay:Password"] = "secret",
+            ["Fonepay:MerchantCode"] = "NBQM"
+            // no secret key: requests could not be signed
         });
 
         using var provider = services.BuildServiceProvider();
@@ -229,6 +228,39 @@ public class DependencyInjectionTests
             provider.GetServices<ParkingApp.Application.Common.Interfaces.IPaymentGateway>(),
             g => g.Gateway == PaymentGatewayEnum.Fonepay);
     }
+
+    [Fact]
+    public void Fonepay_checkout_is_registered_for_riders_with_its_own_client()
+    {
+        using var key = System.Security.Cryptography.RSA.Create(2048);
+        var services = BuildServices(new Dictionary<string, string?>
+        {
+            ["FonepayCheckout:Username"] = "user",
+            ["FonepayCheckout:Password"] = "secret",
+            ["FonepayCheckout:TerminalId"] = "4271420000001762",
+            ["FonepayCheckout:PrivateKey"] = Convert.ToBase64String(key.ExportPkcs8PrivateKey())
+        });
+
+        using var provider = services.BuildServiceProvider();
+
+        Assert.Contains(
+            provider.GetServices<ParkingApp.Application.Common.Interfaces.IPaymentGateway>(),
+            g => g.Gateway == PaymentGatewayEnum.FonepayCheckout);
+        Assert.NotNull(provider.GetService<ParkingApp.Application.Common.Interfaces.IFonepayCheckoutBanks>());
+        Assert.Equal(
+            ParkingApp.Application.Configuration.FonepayCheckoutSettings.DevBaseUrl,
+            provider.GetRequiredService<IHttpClientFactory>().CreateClient("FonepayCheckout").BaseAddress?.ToString());
+    }
+
+    [Fact]
+    public void A_fonepay_checkout_key_that_cannot_sign_stops_the_boot()
+        => Assert.Throws<InvalidOperationException>(() => BuildServices(new Dictionary<string, string?>
+        {
+            ["FonepayCheckout:Username"] = "user",
+            ["FonepayCheckout:Password"] = "secret",
+            ["FonepayCheckout:TerminalId"] = "4271420000001762",
+            ["FonepayCheckout:PrivateKey"] = "not-a-key"
+        }));
 
     private static ServiceCollection BuildServices(
         Dictionary<string, string?>? overrides = null,

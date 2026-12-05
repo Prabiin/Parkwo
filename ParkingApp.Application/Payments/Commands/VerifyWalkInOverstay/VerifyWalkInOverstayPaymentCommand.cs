@@ -8,14 +8,16 @@ using ParkingApp.Domain.Common.Enums;
 namespace ParkingApp.Application.Payments.Commands.VerifyWalkInOverstay;
 
 /// <summary>
-/// Staff override for a walk-in overstay the rider has paid at the barrier but
-/// whose gateway callback has not landed. Marks the latest attempt settled on a
-/// staff member's word and records who confirmed it, so the money stays
-/// attributable; a later callback reconciles as a no-op.
+/// Settles a walk-in overstay payment. The gateway is asked first (Fonepay's
+/// status check): paid settles on its word, failed closes the attempt so a new
+/// QR can be issued. Otherwise, with <see cref="ConfirmManually"/> (the staff
+/// button) the attempt settles on the staff member's word, recorded with who
+/// confirmed it; without it (the app polling) nothing changes yet.
 /// </summary>
 public sealed record VerifyWalkInOverstayPaymentCommand(
     Guid BookingId,
-    Guid FacilityId)
+    Guid FacilityId,
+    bool ConfirmManually = true)
     : IRequestResult<VerifyWalkInOverstayPaymentCommand, VerifyWalkInOverstayPaymentResponse>;
 
 public sealed record VerifyWalkInOverstayPaymentResponse(
@@ -28,7 +30,8 @@ public sealed record VerifyWalkInOverstayPaymentResponse(
 
 public sealed class VerifyWalkInOverstayPaymentCommandHandler(
     IApplicationDbContext context,
-    ICurrentUserService currentUser)
+    ICurrentUserService currentUser,
+    IEnumerable<IPaymentGateway> gateways)
     : IRequestResultHandler<VerifyWalkInOverstayPaymentCommand, VerifyWalkInOverstayPaymentResponse>
 {
     public async Task<Result<VerifyWalkInOverstayPaymentResponse>> Handle(
@@ -72,11 +75,59 @@ public sealed class VerifyWalkInOverstayPaymentCommandHandler(
             return Result<VerifyWalkInOverstayPaymentResponse>.Failure(
                 "No overstay payment attempt exists for this booking yet. Start the payment first.", 409);
 
+        var gatewayStatus = await GatewayStatusAsync(target, cancellationToken);
+
+        if (gatewayStatus?.Status == PaymentStatusEnum.Completed)
+        {
+            target.MarkCompleted(gatewayStatus.TransactionId);
+            await context.SaveChangesAsync(cancellationToken);
+
+            return Result<VerifyWalkInOverstayPaymentResponse>.Success(
+                Build(target, verifiedManually: false, alreadySettled: false));
+        }
+
+        if (gatewayStatus?.Status == PaymentStatusEnum.Failed)
+        {
+            target.MarkFailed("The gateway reported the payment as failed.");
+            await context.SaveChangesAsync(cancellationToken);
+
+            return request.ConfirmManually
+                ? Result<VerifyWalkInOverstayPaymentResponse>.Failure(
+                    "Fonepay reports this payment failed. Show a new QR or take cash.", 409)
+                : Result<VerifyWalkInOverstayPaymentResponse>.Success(
+                    Build(target, verifiedManually: false, alreadySettled: false));
+        }
+
+        if (!request.ConfirmManually)
+            return Result<VerifyWalkInOverstayPaymentResponse>.Success(
+                Build(target, verifiedManually: false, alreadySettled: false));
+
         target.MarkManuallyVerified(staffId.Value);
         await context.SaveChangesAsync(cancellationToken);
 
         return Result<VerifyWalkInOverstayPaymentResponse>.Success(
             Build(target, verifiedManually: true, alreadySettled: false));
+    }
+
+    private async Task<GatewayPaymentStatus?> GatewayStatusAsync(Domain.OverstayPayment payment, CancellationToken cancellationToken)
+    {
+        if (payment.Method != PaymentMethodEnum.Online
+            || payment.Status != PaymentStatusEnum.Initiated
+            || string.IsNullOrWhiteSpace(payment.GatewayPaymentId))
+            return null;
+
+        var gateway = gateways.FirstOrDefault(g => g.Gateway == payment.Gateway);
+        if (gateway is null)
+            return null;
+
+        try
+        {
+            return await gateway.LookupAsync(payment.GatewayPaymentId, cancellationToken);
+        }
+        catch (PaymentGatewayException)
+        {
+            return null;
+        }
     }
 
     private static VerifyWalkInOverstayPaymentResponse Build(

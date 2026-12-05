@@ -119,14 +119,22 @@ services:
       # prepaid return handler that moves a finished booking.
       - Khalti__OverstayReturnUrl=${KHALTI_OVERSTAY_RETURN_URL:-http://localhost:8080/payments/khalti/overstay/return}
       - Khalti__WebsiteUrl=${KHALTI_WEBSITE_URL:-http://localhost:8080}
-      # Fonepay dynamic QR for staff walk-ins. Leave FONEPAY_USERNAME empty and
-      # staff are not offered Fonepay. FoneBiz login + merchant/terminal ids.
+      # Fonepay merchant Dynamic QR (staff walk-ins). All four credentials come
+      # from the bank; leave any empty and staff are not offered Fonepay.
+      # FONEPAY_BASE_URL defaults to the dev (test) server.
+      - Fonepay__BaseUrl=${FONEPAY_BASE_URL:-https://dev-merchantapi.fonepay.com/convergent-merchant-web/api/merchant/merchantDetailsForThirdParty/}
+      - Fonepay__MerchantCode=${FONEPAY_MERCHANT_CODE:-}
       - Fonepay__Username=${FONEPAY_USERNAME:-}
       - Fonepay__Password=${FONEPAY_PASSWORD:-}
-      - Fonepay__CorporateCode=${FONEPAY_CORPORATE_CODE:-}
-      - Fonepay__LinkedMerchantId=${FONEPAY_LINKED_MERCHANT_ID:-0}
-      - Fonepay__SubMerchantId=${FONEPAY_SUB_MERCHANT_ID:-0}
-      - Fonepay__TerminalId=${FONEPAY_TERMINAL_ID:-0}
+      - Fonepay__SecretKey=${FONEPAY_SECRET_KEY:-}
+      # Fonepay Checkout (rider app: pay from the rider's own bank app). Separate
+      # login and an RSA private key (PKCS#8, Base64 on one line) whose public
+      # half is registered with Fonepay. Leave any empty and riders are not offered it.
+      - FonepayCheckout__BaseUrl=${FONEPAY_CHECKOUT_BASE_URL:-https://dev-external-gateway-new.fonepay.com/merchantThirdparty/api/merchant/third-party/v2/}
+      - FonepayCheckout__Username=${FONEPAY_CHECKOUT_USERNAME:-}
+      - FonepayCheckout__Password=${FONEPAY_CHECKOUT_PASSWORD:-}
+      - FonepayCheckout__TerminalId=${FONEPAY_CHECKOUT_TERMINAL_ID:-}
+      - FonepayCheckout__PrivateKey=${FONEPAY_CHECKOUT_PRIVATE_KEY:-}
       # Staff password email. Leave EMAIL_PROVIDER empty to select the console
       # sender: the generated password is logged instead of posted, so an
       # unconfigured box keeps working for development and stays visibly

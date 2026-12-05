@@ -188,7 +188,13 @@ public enum PaymentGatewayEnum
     Khalti = 1,
     /// <summary>Staff-only dynamic QR at the gate; confirmed by the staff verify button.</summary>
     [Description("Fonepay")]
-    Fonepay = 2
+    Fonepay = 2,
+    /// <summary>
+    /// Rider-app only: Fonepay Checkout (intent). The rider picks their bank and
+    /// the app opens that bank's app with the payment filled in.
+    /// </summary>
+    [Description("Fonepay Checkout")]
+    FonepayCheckout = 3
 }
 
 public enum PaymentMethodEnum

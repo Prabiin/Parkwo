@@ -29,6 +29,13 @@ public class Payment : AuditableEntity
     /// <summary>Gateway-side payment index (Khalti `pidx`). Unique — the webhook/lookup key.</summary>
     public string? GatewayPaymentId { get; private set; }
 
+    /// <summary>
+    /// The QR text the gateway issued for this attempt (Fonepay), kept so a staff
+    /// phone that lost the QR screen is shown the very same QR again: same prn,
+    /// same amount, never a second chargeable code. Null for redirect gateways.
+    /// </summary>
+    public string? QrPayload { get; private set; }
+
     /// <summary>Gateway's own transaction reference, populated on success.</summary>
     public string? GatewayTransactionId { get; private set; }
 
@@ -75,9 +82,10 @@ public class Payment : AuditableEntity
     }
 
     /// <summary>Persists the gateway handle returned by initiate. Safe to call once.</summary>
-    public void AttachGatewayPaymentId(string gatewayPaymentId)
+    public void AttachGatewayPaymentId(string gatewayPaymentId, string? qrPayload = null)
     {
         GatewayPaymentId = gatewayPaymentId;
+        QrPayload = qrPayload;
         UpdatedAtUtc = DateTimeOffset.UtcNow;
     }
 

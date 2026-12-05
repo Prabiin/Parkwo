@@ -1,10 +1,12 @@
 using ParkingApp.Api.Infrastructure;
 using ParkingApp.Application.Common.Cqrs;
 using ParkingApp.Application.Payments.Commands.Create;
+using ParkingApp.Application.Payments.Commands.CheckStatus;
 using ParkingApp.Application.Payments.Commands.CreateOverstay;
 using ParkingApp.Application.Payments.Commands.ProcessCallback;
 using ParkingApp.Application.Payments.Commands.ProcessOverstayCallback;
 using ParkingApp.Application.Payments.Queries.GetPaymentGateways;
+using ParkingApp.Application.Payments.Queries.GetFonepayBanks;
 using ParkingApp.Domain.Common.Enums;
 using ParkingApp.Infrastructure.Auth;
 
@@ -20,6 +22,11 @@ public class PaymentApi : EndpointGroupBase
             // overstay payments live in different tables, have different guards
             // and settle without touching each other's booking state.
             .MapPost(CreateOverstayPayment, "overstay", "")
+            // Fonepay Checkout: the bank picker, and "is it paid?" once the rider
+            // is back from their bank app (no redirect brings them back to us).
+            .MapGet(GetFonepayBanks, "fonepay/banks", "")
+            .MapPost(CheckPaymentStatus, "{paymentId:guid}/status", "")
+            .MapPost(CheckOverstayPaymentStatus, "overstay/{overstayPaymentId:guid}/status", "")
             .RequireAuthorization(ProfileCompleteRequirement.PolicyName);
 
         // Its own group so it is only signed in, not profile-complete: this is
@@ -47,6 +54,21 @@ public class PaymentApi : EndpointGroupBase
         CreatePaymentCommand request, CancellationToken cancellationToken)
         => await ExecuteCommand<CreatePaymentCommand, CreatePaymentResponse>(sender,
             request, serviceProvider, cancellationToken);
+
+    private static Task<IResult> GetFonepayBanks(ISender sender, IServiceProvider serviceProvider,
+        CancellationToken cancellationToken)
+        => ExecuteQuery<GetFonepayBanksQuery, GetFonepayBanksResponse>(sender,
+            new GetFonepayBanksQuery(), serviceProvider, cancellationToken);
+
+    private static Task<IResult> CheckPaymentStatus(ISender sender, IServiceProvider serviceProvider,
+        Guid paymentId, CancellationToken cancellationToken)
+        => ExecuteCommand<CheckPaymentStatusCommand, ProcessPaymentCallbackResponse>(sender,
+            new CheckPaymentStatusCommand(paymentId), serviceProvider, cancellationToken);
+
+    private static Task<IResult> CheckOverstayPaymentStatus(ISender sender, IServiceProvider serviceProvider,
+        Guid overstayPaymentId, CancellationToken cancellationToken)
+        => ExecuteCommand<CheckOverstayPaymentStatusCommand, ProcessOverstayPaymentCallbackResponse>(sender,
+            new CheckOverstayPaymentStatusCommand(overstayPaymentId), serviceProvider, cancellationToken);
 
     private static Task<IResult> GetPaymentGateways(ISender sender, IServiceProvider serviceProvider,
         CancellationToken cancellationToken)

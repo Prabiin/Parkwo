@@ -199,14 +199,13 @@ public static class DependencyInjection
             });
         }
 
-        // Fonepay dynamic QR (staff devices only). Same posture as Khalti:
-        // registered only when the FoneBiz login and merchant/terminal ids are
-        // all set, otherwise staff simply are not offered Fonepay.
+        // Fonepay merchant Dynamic QR (staff devices only). Same posture as
+        // Khalti: registered only when the merchant code, API login and secret
+        // key are all set, otherwise staff simply are not offered Fonepay.
         var fonepaySettings = configuration.GetSection(FonepaySettings.SectionName).Get<FonepaySettings>();
         if (fonepaySettings is { IsConfigured: true })
         {
             services.AddSingleton(fonepaySettings);
-            services.AddSingleton<FonepayTokenCache>();
             // Named: Khalti's typed client already uses the default name
             // ("IPaymentGateway"), and two gateways must not share one client.
             services.AddHttpClient<IPaymentGateway, FonepayPaymentGateway>("Fonepay", client =>
@@ -214,6 +213,25 @@ public static class DependencyInjection
                 client.BaseAddress = new Uri(fonepaySettings.BaseUrl.TrimEnd('/') + "/");
                 client.Timeout = TimeSpan.FromSeconds(20);
             });
+        }
+
+        // Fonepay Checkout (rider app, intent payments). Its own product, login
+        // and signing key; registered only when all of it is set. A key that
+        // cannot sign stops the boot here instead of failing a rider's payment.
+        var checkoutSettings = configuration.GetSection(FonepayCheckoutSettings.SectionName).Get<FonepayCheckoutSettings>();
+        if (checkoutSettings is { IsConfigured: true })
+        {
+            FonepayCheckoutGateway.EnsureUsableKey(checkoutSettings.PrivateKey!);
+
+            services.AddSingleton(checkoutSettings);
+            services.AddSingleton<FonepayCheckoutTokenCache>();
+            services.AddHttpClient<FonepayCheckoutGateway>("FonepayCheckout", client =>
+            {
+                client.BaseAddress = new Uri(checkoutSettings.BaseUrl.TrimEnd('/') + "/");
+                client.Timeout = TimeSpan.FromSeconds(20);
+            });
+            services.AddTransient<IPaymentGateway>(sp => sp.GetRequiredService<FonepayCheckoutGateway>());
+            services.AddTransient<IFonepayCheckoutBanks>(sp => sp.GetRequiredService<FonepayCheckoutGateway>());
         }
 
         services.AddAuthentication(options =>

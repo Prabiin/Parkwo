@@ -47,6 +47,9 @@ public class WalkInApi : EndpointGroupBase
             .MapPost(InitiatePayment, "{bookingId}/pay", "")
             // The "rider paid, webhook is slow" override.
             .MapPost(VerifyPayment, "{bookingId}/verify-payment", "")
+            // Polled while the Fonepay QR is on screen: settles (and admits)
+            // as soon as Fonepay reports the payment, never on a guess.
+            .MapPost(CheckPayment, "{bookingId}/payment-status", "")
             .MapPost(CollectCash, "{bookingId}/paid-by-cash", "")
             .MapPost(CompleteExit, "{bookingId}/exit", "")
             // Cleans a mistaken or finished walk-in off the board without
@@ -55,6 +58,7 @@ public class WalkInApi : EndpointGroupBase
             // After an overstayed exit: restarted settlement on the staff device.
             .MapPost(InitiateOverstayPayment, "{bookingId}/overstay-pay", "")
             .MapPost(VerifyOverstayPayment, "{bookingId}/verify-overstay", "")
+            .MapPost(CheckOverstayPayment, "{bookingId}/overstay-status", "")
             // Staff-only, and only after the generated password has been changed.
             .RequireAuthorization(StaffPasswordChangedRequirement.PolicyName);
     }
@@ -105,6 +109,16 @@ public class WalkInApi : EndpointGroupBase
         Guid bookingId, VerifyWalkInPaymentCommand request, CancellationToken cancellationToken)
         => await ExecuteCommand<VerifyWalkInPaymentCommand, VerifyWalkInPaymentResponse>(sender,
             request with { BookingId = bookingId }, serviceProvider, cancellationToken);
+
+    private static async Task<IResult> CheckPayment(ISender sender, IServiceProvider serviceProvider,
+        Guid bookingId, VerifyWalkInPaymentCommand request, CancellationToken cancellationToken)
+        => await ExecuteCommand<VerifyWalkInPaymentCommand, VerifyWalkInPaymentResponse>(sender,
+            request with { BookingId = bookingId, ConfirmManually = false }, serviceProvider, cancellationToken);
+
+    private static async Task<IResult> CheckOverstayPayment(ISender sender, IServiceProvider serviceProvider,
+        Guid bookingId, VerifyWalkInOverstayPaymentCommand request, CancellationToken cancellationToken)
+        => await ExecuteCommand<VerifyWalkInOverstayPaymentCommand, VerifyWalkInOverstayPaymentResponse>(sender,
+            request with { BookingId = bookingId, ConfirmManually = false }, serviceProvider, cancellationToken);
 
     private static async Task<IResult> CollectCash(ISender sender, IServiceProvider serviceProvider,
         Guid bookingId, CollectWalkInCashCommand request, CancellationToken cancellationToken)

@@ -25,7 +25,9 @@ public sealed class GetPaymentGatewaysQueryHandler(
     {
         var options = registered
             .Select(g => g.Gateway)
-            .Where(g => request.ForStaff || !PaymentGateways.IsStaffOnly(g))
+            .Where(g => request.ForStaff
+                ? !PaymentGateways.IsRiderOnly(g)
+                : !PaymentGateways.IsStaffOnly(g))
             .Distinct()
             .OrderBy(g => g)
             .Select(g => new PaymentGatewayOption(
@@ -33,7 +35,9 @@ public sealed class GetPaymentGatewaysQueryHandler(
                 g.ToDescription(),
                 PaymentGateways.IsStaffOnly(g)
                     ? $"Show a {g.ToDescription()} QR for the rider to scan, then confirm once paid."
-                    : $"Pay with {g.ToDescription()}."))
+                    : PaymentGateways.IsRiderOnly(g)
+                        ? "Pay from your mobile banking app."
+                        : $"Pay with {g.ToDescription()}."))
             .ToList();
 
         var methods = new List<PaymentMethodOption>();

@@ -19,11 +19,18 @@ public static class PaymentGateways
         => gateway == PaymentGatewayEnum.Fonepay;
 
     /// <summary>
-    /// Gateways whose handoff can simply be issued again for a live attempt.
-    /// A Fonepay QR is only a picture of the amount plus our reference: drawing
-    /// a fresh one for the same payment row keeps one payment, one reference
-    /// and one staff confirmation, so a staff phone that lost the QR screen can
-    /// show it again instead of being told the payment is "in progress".
+    /// Gateways only the rider app can use. Fonepay Checkout opens a bank app
+    /// on the payer's own phone, which a staff device taking a walk-in's money
+    /// cannot do for them.
+    /// </summary>
+    public static bool IsRiderOnly(PaymentGatewayEnum gateway)
+        => gateway == PaymentGatewayEnum.FonepayCheckout;
+
+    /// <summary>
+    /// Gateways whose handoff is shown again for a live attempt instead of
+    /// refusing with "already in progress". The QR stored on the attempt is
+    /// returned as is (same prn, same amount), so a staff phone that lost the
+    /// QR screen can show it again without ever creating a second chargeable QR.
     /// </summary>
     public static bool CanReissueHandoff(PaymentGatewayEnum gateway)
         => gateway == PaymentGatewayEnum.Fonepay;

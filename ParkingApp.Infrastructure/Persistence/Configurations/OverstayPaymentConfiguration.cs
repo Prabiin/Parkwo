@@ -23,6 +23,9 @@ public class OverstayPaymentConfiguration : IEntityTypeConfiguration<OverstayPay
         builder.Property(x => x.GatewayPaymentId)
             .HasMaxLength(128);
 
+        builder.Property(x => x.QrPayload)
+            .HasMaxLength(1024);
+
         builder.Property(x => x.GatewayTransactionId)
             .HasMaxLength(128);
 

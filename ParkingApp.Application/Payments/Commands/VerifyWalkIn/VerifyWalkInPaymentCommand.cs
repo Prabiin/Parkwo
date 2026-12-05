@@ -8,17 +8,23 @@ using ParkingApp.Domain.Common.Enums;
 namespace ParkingApp.Application.Payments.Commands.VerifyWalkIn;
 
 /// <summary>
-/// Staff override for "the rider has paid but the gateway callback has not
-/// landed yet" — the normal case on a laggy connection at a barrier. Marks the
-/// walk-in's latest attempt settled on a staff member's visual confirmation,
-/// then admits the vehicle: for a walk-in, acknowledging the money is the entry
-/// (see <see cref="Domain.Booking.ActivateWalkIn"/>). Recorded with the staff
-/// id, so the settlement stays auditable: a later callback reconciles as a
-/// no-op rather than a second charge.
+/// Settles a walk-in's payment and admits the vehicle: for a walk-in,
+/// acknowledging the money is the entry (see <see cref="Domain.Booking.ActivateWalkIn"/>).
+/// <para>
+/// The gateway is asked first. If it reports the payment done (Fonepay's
+/// status check), the attempt settles on the gateway's word. If it reports it
+/// failed, the attempt is closed so the next pay request issues a fresh QR.
+/// Otherwise, with <see cref="ConfirmManually"/> (the staff "Confirm payment"
+/// button), the attempt is settled on the staff member's visual confirmation —
+/// recorded with the staff id, so it stays auditable. Without it (the staff
+/// app polling while the QR is on screen) nothing changes until the gateway
+/// says so.
+/// </para>
 /// </summary>
 public sealed record VerifyWalkInPaymentCommand(
     Guid BookingId,
-    Guid FacilityId)
+    Guid FacilityId,
+    bool ConfirmManually = true)
     : IRequestResult<VerifyWalkInPaymentCommand, VerifyWalkInPaymentResponse>;
 
 public sealed record VerifyWalkInPaymentResponse(
@@ -36,7 +42,8 @@ public sealed record VerifyWalkInPaymentResponse(
 
 public sealed class VerifyWalkInPaymentCommandHandler(
     IApplicationDbContext context,
-    ICurrentUserService currentUser)
+    ICurrentUserService currentUser,
+    IEnumerable<IPaymentGateway> gateways)
     : IRequestResultHandler<VerifyWalkInPaymentCommand, VerifyWalkInPaymentResponse>
 {
     public async Task<Result<VerifyWalkInPaymentResponse>> Handle(
@@ -113,6 +120,39 @@ public sealed class VerifyWalkInPaymentCommandHandler(
             return Result<VerifyWalkInPaymentResponse>.Failure(
                 $"A {booking.Status.ToDescription().ToLowerInvariant()} booking cannot be confirmed.", 409);
 
+        // Ask the gateway before anyone's eyes: its answer is the real one.
+        var gatewayStatus = await GatewayStatusAsync(target, cancellationToken);
+
+        if (gatewayStatus?.Status == PaymentStatusEnum.Completed)
+        {
+            target.MarkCompleted(gatewayStatus.TransactionId);
+            booking.Confirm();
+            Admit(booking, now, staffId.Value);
+            await context.SaveChangesAsync(cancellationToken);
+
+            return Result<VerifyWalkInPaymentResponse>.Success(
+                Build(booking, target, verifiedManually: false, alreadySettled: false));
+        }
+
+        if (gatewayStatus?.Status == PaymentStatusEnum.Failed)
+        {
+            // Close this attempt: the next pay request then issues a new QR.
+            target.MarkFailed("The gateway reported the payment as failed.");
+            await context.SaveChangesAsync(cancellationToken);
+
+            return request.ConfirmManually
+                ? Result<VerifyWalkInPaymentResponse>.Failure(
+                    "Fonepay reports this payment failed. Show a new QR or take cash.", 409)
+                : Result<VerifyWalkInPaymentResponse>.Success(
+                    Build(booking, target, verifiedManually: false, alreadySettled: false));
+        }
+
+        // Still pending (or the gateway could not be asked). Polling stops
+        // here; the staff button falls back to the visual confirmation.
+        if (!request.ConfirmManually)
+            return Result<VerifyWalkInPaymentResponse>.Success(
+                Build(booking, target, verifiedManually: false, alreadySettled: false));
+
         target.MarkManuallyVerified(staffId.Value);
         booking.Confirm();
         Admit(booking, now, staffId.Value);
@@ -120,6 +160,32 @@ public sealed class VerifyWalkInPaymentCommandHandler(
 
         return Result<VerifyWalkInPaymentResponse>.Success(
             Build(booking, target, verifiedManually: true, alreadySettled: false));
+    }
+
+    /// <summary>
+    /// The gateway's view of an online attempt, or null when there is nothing
+    /// to ask (cash, no gateway handle) or the gateway could not answer — in
+    /// which case nothing is settled on its behalf.
+    /// </summary>
+    private async Task<GatewayPaymentStatus?> GatewayStatusAsync(Domain.Payment payment, CancellationToken cancellationToken)
+    {
+        if (payment.Method != PaymentMethodEnum.Online
+            || payment.Status != PaymentStatusEnum.Initiated
+            || string.IsNullOrWhiteSpace(payment.GatewayPaymentId))
+            return null;
+
+        var gateway = gateways.FirstOrDefault(g => g.Gateway == payment.Gateway);
+        if (gateway is null)
+            return null;
+
+        try
+        {
+            return await gateway.LookupAsync(payment.GatewayPaymentId, cancellationToken);
+        }
+        catch (PaymentGatewayException)
+        {
+            return null;
+        }
     }
 
     /// <summary>

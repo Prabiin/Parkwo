@@ -48,6 +48,10 @@ public sealed class CreateWalkInPaymentCommandHandler(
             && (!Enum.IsDefined(gateway) || gateway == PaymentGatewayEnum.None))
             return Result<CreatePaymentResponse>.Failure("Select an online payment gateway.", 400);
 
+        if (PaymentGateways.IsRiderOnly(gateway))
+            return Result<CreatePaymentResponse>.Failure(
+                $"{gateway.ToDescription()} works only in the rider app. Use Fonepay QR or cash at the gate.", 400);
+
         if (!await GateAccess.CanScanAsync(context, staffId.Value, request.FacilityId, cancellationToken))
             return Result<CreatePaymentResponse>.Failure(
                 "You are not authorised to take payments at this facility.", 403);
@@ -84,12 +88,11 @@ public sealed class CreateWalkInPaymentCommandHandler(
             .OrderByDescending(p => p.CreatedAtUtc)
             .FirstOrDefaultAsync(cancellationToken);
 
-        if (existing is not null
-            && existing.GatewayPaymentId is not null
+        if (existing is { QrPayload: not null }
             && request.Method == PaymentMethodEnum.Online
             && PaymentGateways.CanReissueHandoff(gateway))
         {
-            return await ReissueAsync(existing, booking, cancellationToken);
+            return Result<CreatePaymentResponse>.Success(Reissue(existing, booking));
         }
 
         if (existing is not null
@@ -163,7 +166,9 @@ public sealed class CreateWalkInPaymentCommandHandler(
 
         // Persist the gateway handle BEFORE the staff device can render the QR —
         // it is the only key that can reconcile a payment whose callback is lost.
-        payment.AttachGatewayPaymentId(handoff.GatewayPaymentId);
+        payment.AttachGatewayPaymentId(
+            handoff.GatewayPaymentId,
+            handoff.Mode == PaymentHandoffModeEnum.QrCode ? handoff.Payload : null);
         await context.SaveChangesAsync(cancellationToken);
 
         return Result<CreatePaymentResponse>.Success(
@@ -185,49 +190,24 @@ public sealed class CreateWalkInPaymentCommandHandler(
     }
 
     /// <summary>
-    /// Draws the QR again for the attempt already on file: same payment row, same
-    /// reference (so the same remarks on the Fonepay side), same amount. No new
-    /// row is written, and a failure here never fails the attempt — the rider
-    /// may already have paid the earlier QR.
+    /// Shows the QR already issued for this attempt again, exactly as stored:
+    /// same prn, same amount, so there is only ever one chargeable QR per
+    /// attempt. No call to the gateway and no new row.
     /// </summary>
-    private async Task<Result<CreatePaymentResponse>> ReissueAsync(
-        Payment existing,
-        Domain.Booking booking,
-        CancellationToken cancellationToken)
-    {
-        PaymentHandoffRequest handoff;
-        try
-        {
-            handoff = await PaymentGateways.Find(gateways, existing.Gateway).InitiateAsync(
-                existing.Id.ToString(),
-                existing.AmountPaisa,
-                $"Walk-in parking {existing.BookingId:N}",
-                PaymentFlowEnum.Prepaid,
-                booking.WalkInRiderName,
-                null,
-                booking.WalkInPhoneNumber,
-                cancellationToken);
-        }
-        catch (PaymentGatewayException ex)
-        {
-            return Result<CreatePaymentResponse>.Failure(ex.Message, 502);
-        }
-
-        return Result<CreatePaymentResponse>.Success(
-            new CreatePaymentResponse(
-                existing.Id,
-                existing.BookingId,
-                handoff.Gateway,
-                existing.Method,
-                existing.Method.ToDescription(),
-                existing.Status,
-                existing.Status.ToDescription(),
-                handoff.Mode,
-                handoff.Mode.ToDescription(),
-                handoff.Payload,
-                handoff.FormFields,
-                existing.AmountPaisa,
-                existing.Currency,
-                booking.HoldExpiresAtUtc));
-    }
+    private static CreatePaymentResponse Reissue(Payment existing, Domain.Booking booking)
+        => new(
+            existing.Id,
+            existing.BookingId,
+            existing.Gateway,
+            existing.Method,
+            existing.Method.ToDescription(),
+            existing.Status,
+            existing.Status.ToDescription(),
+            PaymentHandoffModeEnum.QrCode,
+            PaymentHandoffModeEnum.QrCode.ToDescription(),
+            existing.QrPayload!,
+            null,
+            existing.AmountPaisa,
+            existing.Currency,
+            booking.HoldExpiresAtUtc);
 }
