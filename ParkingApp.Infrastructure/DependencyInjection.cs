@@ -252,6 +252,14 @@ public static class DependencyInjection
                 IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSettings.Secret)),
                 ClockSkew = TimeSpan.Zero
             };
+
+            // Single-device sign-in for riders: a token from a device that has
+            // since been replaced by a newer login is refused.
+            options.Events = new JwtBearerEvents
+            {
+                OnTokenValidated = RiderSession.ValidateAsync,
+                OnChallenge = RiderSession.ChallengeAsync
+            };
         });
 
         services.AddAuthorization(options =>

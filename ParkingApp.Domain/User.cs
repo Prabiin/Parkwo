@@ -19,6 +19,22 @@ public class User : AuditableEntity
     /// </summary>
     public int? LastBirthdayGreetingYear { get; set; }
 
+    /// <summary>
+    /// The one signed-in device's session. Every OTP login starts a new one,
+    /// and access tokens carrying any other session id are refused, so signing
+    /// in on a new phone signs the previous phone out. Null until the first
+    /// login after single-device sign-in shipped (older tokens stay valid
+    /// until then).
+    /// </summary>
+    public Guid? CurrentSessionId { get; private set; }
+
+    /// <summary>Starts a fresh session, ending whichever device held the previous one.</summary>
+    public Guid StartNewSession()
+    {
+        CurrentSessionId = Guid.NewGuid();
+        return CurrentSessionId.Value;
+    }
+
     // Navigation properties
     public ICollection<RefreshToken> RefreshTokens { get; set; } = [];
     public ICollection<Vehicle> Vehicles { get; set; } = [];

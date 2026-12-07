@@ -25,7 +25,13 @@ public sealed class RefreshTokenCommandHandler(IApplicationDbContext context, IT
 
         if (!existingToken.IsActive)
         {
-            if (existingToken.IsRevoked)
+            // Signed out by a login on another device: say so, and do not treat
+            // it as theft — revoking everything would sign the new device out too.
+            if (existingToken.RevokedReason == AuthDbHelper.SignedInElsewhereReason)
+                return Result<RefreshTokenResponse>.Failure(AuthDbHelper.SignedInElsewhereMessage, 401);
+
+            // A rotated token used again is the theft signal.
+            if (existingToken.RevokedReason == AuthDbHelper.RotatedReason)
             {
                 await AuthDbHelper.RevokeAllUserTokensAsync(
                     context, existingToken.UserId, "Potential token theft detected", cancellationToken);
@@ -36,7 +42,7 @@ public sealed class RefreshTokenCommandHandler(IApplicationDbContext context, IT
         }
 
         var newRefreshTokenString = tokenService.GenerateRefreshToken();
-        existingToken.Revoke(reason: "Rotated", replacedByToken: newRefreshTokenString);
+        existingToken.Revoke(reason: AuthDbHelper.RotatedReason, replacedByToken: newRefreshTokenString);
 
         var newRefreshToken = RefreshTokenEntity.Create(
             existingToken.UserId,

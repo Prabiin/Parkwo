@@ -33,6 +33,10 @@ public class TokenService : ITokenService
             new("phone_number", user.PhoneNumber),
         };
 
+        // The device's session: a later login elsewhere makes this token stale.
+        if (user.CurrentSessionId is { } sessionId)
+            claims.Add(new Claim(RiderSession.ClaimType, sessionId.ToString()));
+
         if (!string.IsNullOrWhiteSpace(user.Email))
             claims.Add(new Claim(JwtRegisteredClaimNames.Email, user.Email));
 

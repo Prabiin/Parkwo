@@ -2843,6 +2843,9 @@ namespace ParkingApp.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("CreatedBy")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("CurrentSessionId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateOnly?>("DateOfBirth")
                         .HasColumnType("date");
 

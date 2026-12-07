@@ -64,6 +64,10 @@ public sealed class VerifyOtpCommandHandler(IApplicationDbContext context, IToke
             user.UpdatedAtUtc = DateTimeOffset.UtcNow;
         }
 
+        // One device per rider: this login signs every other device out and
+        // stops their notifications. The session id goes into the access token.
+        await AuthDbHelper.StartSingleDeviceSessionAsync(context, user, cancellationToken);
+
         var isProfileComplete = AuthDbHelper.IsProfileComplete(user);
 
         var accessToken = tokenService.GenerateAccessToken(user);
