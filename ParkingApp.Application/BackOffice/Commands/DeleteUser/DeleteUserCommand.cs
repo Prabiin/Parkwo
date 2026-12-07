@@ -31,7 +31,12 @@ public sealed class DeleteUserCommandHandler(
         DeleteUserCommand request,
         CancellationToken cancellationToken = default)
     {
+        var scope = await BackOfficeUserScopeLoader.ResolveAsync(context, currentUser, cancellationToken);
+        if (!scope.IsSuccess) return scope.Fail<Unit>();
+        var providerId = scope.Value!.ProviderId;
+
         var user = await context.BackOfficeUsers
+            .Where(u => providerId == null || u.CustomerProviderId == providerId)
             .FirstOrDefaultAsync(u => !u.IsDeleted && u.Id == request.UserId, cancellationToken);
 
         if (user is null)

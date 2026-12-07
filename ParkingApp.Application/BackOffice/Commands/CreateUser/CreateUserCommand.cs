@@ -75,6 +75,15 @@ public sealed class CreateUserCommandHandler(
         CreateUserCommand request,
         CancellationToken cancellationToken = default)
     {
+        var scope = await BackOfficeUserScopeLoader.ResolveAsync(context, currentUser, cancellationToken);
+        if (!scope.IsSuccess) return scope.Fail<CreateUserResponse>();
+        var providerId = scope.Value!.ProviderId;
+
+        // A client can only add client users of their own provider.
+        if (providerId is not null
+            && (request.AccountType != BackOfficeAccountTypeEnum.ClientUser || request.CustomerProviderId != providerId))
+            return Result<CreateUserResponse>.Failure("You can only add users of your own provider.", 400);
+
         var normalizedUserName = request.UserName.Trim().ToLower();
         var normalizedEmail = request.Email.Trim().ToLower();
 

@@ -1,3 +1,4 @@
+using ParkingApp.Application.BackOffice;
 using Microsoft.EntityFrameworkCore;
 using ParkingApp.Application.Common;
 using ParkingApp.Application.Common.Cqrs;
@@ -33,8 +34,13 @@ public sealed class UpdateStaffCommandHandler(
         UpdateStaffCommand request,
         CancellationToken cancellationToken = default)
     {
+        var scope = await BackOfficeUserScopeLoader.ResolveAsync(context, currentUser, cancellationToken);
+        if (!scope.IsSuccess) return scope.Fail<Unit>();
+        var providerId = scope.Value!.ProviderId;
+
         var staff = await context.Staffs
-            .FirstOrDefaultAsync(s => s.Id == request.StaffId && !s.IsDeleted, cancellationToken);
+            .FirstOrDefaultAsync(s => s.Id == request.StaffId && !s.IsDeleted
+                && (providerId == null || s.Facility!.ProviderId == providerId), cancellationToken);
 
         if (staff is null)
             return Result<Unit>.Failure("Staff member not found.", 404);
@@ -44,7 +50,7 @@ public sealed class UpdateStaffCommandHandler(
         if (await context.Staffs.AnyAsync(s => s.Email == email && s.Id != staff.Id, cancellationToken))
             return Result<Unit>.Failure("A staff member with this email already exists.", 409);
 
-        if (!await context.ParkingFacilities.AnyAsync(f => f.Id == request.FacilityId, cancellationToken))
+        if (!await context.ParkingFacilities.AnyAsync(f => f.Id == request.FacilityId && (providerId == null || f.ProviderId == providerId), cancellationToken))
             return Result<Unit>.Failure("Parking facility not found.", 404);
 
         staff.UpdateDetails(

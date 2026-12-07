@@ -17,13 +17,20 @@ public sealed record VerifyPayoutAccountCommand(Guid ProviderId)
 
 public sealed class VerifyPayoutAccountCommandHandler(
     IApplicationDbContext context,
+    ICurrentUserService currentUser,
     IBackOfficeAuditWriter auditWriter,
     INotificationWriter notifications)
     : IRequestResultHandler<VerifyPayoutAccountCommand, Unit>
 {
     public async Task<Result<Unit>> Handle(VerifyPayoutAccountCommand request, CancellationToken cancellationToken = default)
     {
+        // A client acts only on their own provider's records.
+        var scope = await BackOfficeUserScopeLoader.ResolveAsync(context, currentUser, cancellationToken);
+        if (!scope.IsSuccess) return scope.Fail<Unit>();
+        var providerId = scope.Value!.ProviderId;
+
         var provider = await context.ParkingProviders
+            .Where(p => providerId == null || p.Id == providerId)
             .FirstOrDefaultAsync(p => p.Id == request.ProviderId, cancellationToken);
 
         if (provider is null)

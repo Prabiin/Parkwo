@@ -9,14 +9,19 @@ namespace ParkingApp.Application.BackOffice.Queries.GetUserById;
 public sealed record GetUserByIdQuery(Guid UserId)
     : IRequestResult<GetUserByIdQuery, GetUserByIdResponse>;
 
-public sealed class GetUserByIdQueryHandler(IApplicationDbContext context)
+public sealed class GetUserByIdQueryHandler(IApplicationDbContext context, ICurrentUserService currentUser)
     : IRequestResultHandler<GetUserByIdQuery, GetUserByIdResponse>
 {
     public async Task<Result<GetUserByIdResponse>> Handle(
         GetUserByIdQuery request,
         CancellationToken cancellationToken = default)
     {
+        var scope = await BackOfficeUserScopeLoader.ResolveAsync(context, currentUser, cancellationToken);
+        if (!scope.IsSuccess) return scope.Fail<GetUserByIdResponse>();
+        var providerId = scope.Value!.ProviderId;
+
         var user = await context.BackOfficeUsers
+            .Where(u => providerId == null || u.CustomerProviderId == providerId)
             .AsNoTracking()
             .Include(u => u.UserRole)
                 .ThenInclude(ur => ur.Role)

@@ -17,15 +17,20 @@ namespace ParkingApp.Application.BackOffice.Queries.GetWithdrawalById;
 public sealed record GetWithdrawalByIdQuery(Guid WithdrawalId)
     : IRequestResult<GetWithdrawalByIdQuery, GetWithdrawalByIdResponse>;
 
-public sealed class GetWithdrawalByIdQueryHandler(IApplicationDbContext context)
+public sealed class GetWithdrawalByIdQueryHandler(IApplicationDbContext context, ICurrentUserService currentUser)
     : IRequestResultHandler<GetWithdrawalByIdQuery, GetWithdrawalByIdResponse>
 {
     public async Task<Result<GetWithdrawalByIdResponse>> Handle(
         GetWithdrawalByIdQuery request,
         CancellationToken cancellationToken = default)
     {
+        var scope = await BackOfficeUserScopeLoader.ResolveAsync(context, currentUser, cancellationToken);
+        if (!scope.IsSuccess) return scope.Fail<GetWithdrawalByIdResponse>();
+        var providerId = scope.Value!.ProviderId;
+
         var w = await context.WithdrawalRequests
             .AsNoTracking()
+            .Where(x => providerId == null || x.ProviderId == providerId)
             .Include(x => x.Provider!).ThenInclude(p => p.OwnerUser)
             .Include(x => x.Provider!).ThenInclude(p => p.OwnerOrganization)
             .FirstOrDefaultAsync(x => x.Id == request.WithdrawalId, cancellationToken);

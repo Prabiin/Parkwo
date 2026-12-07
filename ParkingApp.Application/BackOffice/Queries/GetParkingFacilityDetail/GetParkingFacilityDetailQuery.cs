@@ -14,6 +14,7 @@ public sealed record GetParkingFacilityDetailQuery(Guid FacilityId)
 
 public sealed class GetParkingFacilityDetailQueryHandler(
     IApplicationDbContext context,
+    ICurrentUserService currentUser,
     ParkingStandards standards,
     IImageUrlResolver imageUrls)
     : IRequestResultHandler<GetParkingFacilityDetailQuery, GetParkingFacilityDetailResponse>
@@ -22,9 +23,14 @@ public sealed class GetParkingFacilityDetailQueryHandler(
         GetParkingFacilityDetailQuery request,
         CancellationToken cancellationToken = default)
     {
+        var scope = await BackOfficeUserScopeLoader.ResolveAsync(context, currentUser, cancellationToken);
+        if (!scope.IsSuccess) return scope.Fail<GetParkingFacilityDetailResponse>();
+        var providerId = scope.Value!.ProviderId;
+
         var facility = await context.ParkingFacilities
             .AsNoTracking()
             .Where(f => f.Id == request.FacilityId)
+            .Where(f => providerId == null || f.ProviderId == providerId)
             .Select(f => new
             {
                 f.Id,

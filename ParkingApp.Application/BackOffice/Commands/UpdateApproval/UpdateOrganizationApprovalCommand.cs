@@ -24,7 +24,13 @@ public sealed class UpdateOrganizationApprovalCommandHandler(
         UpdateOrganizationApprovalCommand request,
         CancellationToken cancellationToken = default)
     {
+        // A client acts only on their own provider's records.
+        var scope = await BackOfficeUserScopeLoader.ResolveAsync(context, currentUser, cancellationToken);
+        if (!scope.IsSuccess) return scope.Fail<Unit>();
+        var providerId = scope.Value!.ProviderId;
+
         var organization = await context.Organizations
+            .Where(o => providerId == null || (o.ParkingProvider != null && o.ParkingProvider.Id == providerId))
             .FirstOrDefaultAsync(o => o.Id == request.OrganizationId, cancellationToken);
 
         if (organization is null)

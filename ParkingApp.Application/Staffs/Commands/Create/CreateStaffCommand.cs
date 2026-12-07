@@ -1,3 +1,4 @@
+using ParkingApp.Application.BackOffice;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using ParkingApp.Application.Common;
@@ -60,9 +61,14 @@ public sealed class CreateStaffCommandHandler(
         var email = request.Email.Trim().ToLowerInvariant();
         var phone = PhoneNumbers.Normalize(request.PhoneNumber);
 
+        var scope = await BackOfficeUserScopeLoader.ResolveAsync(context, currentUser, cancellationToken);
+        if (!scope.IsSuccess) return scope.Fail<CreateStaffResponse>();
+        var providerId = scope.Value!.ProviderId;
+
         var facility = await context.ParkingFacilities
             .AsNoTracking()
-            .FirstOrDefaultAsync(f => f.Id == request.FacilityId, cancellationToken);
+            .FirstOrDefaultAsync(f => f.Id == request.FacilityId
+                && (providerId == null || f.ProviderId == providerId), cancellationToken);
 
         if (facility is null)
             return Result<CreateStaffResponse>.Failure("Parking facility not found.", 404);

@@ -24,7 +24,13 @@ public sealed class UpdateParkingFacilityApprovalCommandHandler(
         UpdateParkingFacilityApprovalCommand request,
         CancellationToken cancellationToken = default)
     {
+        // A client acts only on their own provider's records.
+        var scope = await BackOfficeUserScopeLoader.ResolveAsync(context, currentUser, cancellationToken);
+        if (!scope.IsSuccess) return scope.Fail<Unit>();
+        var providerId = scope.Value!.ProviderId;
+
         var facility = await context.ParkingFacilities
+            .Where(f => providerId == null || f.ProviderId == providerId)
             .FirstOrDefaultAsync(f => f.Id == request.FacilityId, cancellationToken);
 
         if (facility is null)

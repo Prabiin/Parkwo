@@ -70,13 +70,18 @@ public sealed record GetBookingByIdResponse(
 public sealed record GetBookingByIdQuery(Guid BookingId)
     : IRequestResult<GetBookingByIdQuery, GetBookingByIdResponse>;
 
-public sealed class GetBookingByIdQueryHandler(IApplicationDbContext context)
+public sealed class GetBookingByIdQueryHandler(IApplicationDbContext context, ICurrentUserService currentUser)
     : IRequestResultHandler<GetBookingByIdQuery, GetBookingByIdResponse>
 {
     public async Task<Result<GetBookingByIdResponse>> Handle(GetBookingByIdQuery request, CancellationToken cancellationToken = default)
     {
+        var scope = await BackOfficeUserScopeLoader.ResolveAsync(context, currentUser, cancellationToken);
+        if (!scope.IsSuccess) return scope.Fail<GetBookingByIdResponse>();
+        var providerId = scope.Value!.ProviderId;
+
         var b = await context.Bookings.AsNoTracking()
             .Where(x => x.Id == request.BookingId)
+            .Where(x => providerId == null || x.Facility!.ProviderId == providerId)
             .Select(x => new
             {
                 x.Id,

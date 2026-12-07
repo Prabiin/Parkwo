@@ -1,3 +1,4 @@
+using ParkingApp.Application.BackOffice;
 using Microsoft.EntityFrameworkCore;
 using ParkingApp.Application.Common;
 using ParkingApp.Application.Common.Cqrs;
@@ -31,16 +32,21 @@ public sealed record GetStaffByIdResponse(
     DateTimeOffset CreatedAtUtc,
     DateTimeOffset? UpdatedAtUtc);
 
-public sealed class GetStaffByIdQueryHandler(IApplicationDbContext context)
+public sealed class GetStaffByIdQueryHandler(IApplicationDbContext context, ICurrentUserService currentUser)
     : IRequestResultHandler<GetStaffByIdQuery, GetStaffByIdResponse>
 {
     public async Task<Result<GetStaffByIdResponse>> Handle(
         GetStaffByIdQuery request,
         CancellationToken cancellationToken = default)
     {
+        var scope = await BackOfficeUserScopeLoader.ResolveAsync(context, currentUser, cancellationToken);
+        if (!scope.IsSuccess) return scope.Fail<GetStaffByIdResponse>();
+        var providerId = scope.Value!.ProviderId;
+
         var staff = await context.Staffs
             .AsNoTracking()
             .Where(s => s.Id == request.StaffId && !s.IsDeleted)
+            .Where(s => providerId == null || s.Facility!.ProviderId == providerId)
             .Select(s => new
             {
                 s.Id,

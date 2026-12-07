@@ -54,12 +54,19 @@ public sealed class GetAuditLogsQueryValidator : AbstractValidator<GetAuditLogsQ
     }
 }
 
-public sealed class GetAuditLogsQueryHandler(IApplicationDbContext context)
+public sealed class GetAuditLogsQueryHandler(IApplicationDbContext context, ICurrentUserService currentUser)
     : IRequestResultHandler<GetAuditLogsQuery, GetAuditLogsResponse>
 {
     public async Task<Result<GetAuditLogsResponse>> Handle(GetAuditLogsQuery request, CancellationToken cancellationToken = default)
     {
-        var query = context.BackOfficeAuditLogs.AsNoTracking();
+        var scope = await BackOfficeUserScopeLoader.ResolveAsync(context, currentUser, cancellationToken);
+        if (!scope.IsSuccess) return scope.Fail<GetAuditLogsResponse>();
+        var providerId = scope.Value!.ProviderId;
+
+        // A client sees only what their own provider's back-office users did.
+        var query = context.BackOfficeAuditLogs.AsNoTracking()
+            .Where(a => providerId == null
+                        || context.BackOfficeUsers.Any(u => u.Id == a.ActorUserId && u.CustomerProviderId == providerId));
 
         if (request.ActorUserId is { } actorId)
             query = query.Where(a => a.ActorUserId == actorId);
@@ -100,12 +107,18 @@ public sealed class GetAuditLogsQueryHandler(IApplicationDbContext context)
 public sealed record GetAuditLogByIdQuery(Guid AuditLogId)
     : IRequestResult<GetAuditLogByIdQuery, AuditLogResponse>;
 
-public sealed class GetAuditLogByIdQueryHandler(IApplicationDbContext context)
+public sealed class GetAuditLogByIdQueryHandler(IApplicationDbContext context, ICurrentUserService currentUser)
     : IRequestResultHandler<GetAuditLogByIdQuery, AuditLogResponse>
 {
     public async Task<Result<AuditLogResponse>> Handle(GetAuditLogByIdQuery request, CancellationToken cancellationToken = default)
     {
+        var scope = await BackOfficeUserScopeLoader.ResolveAsync(context, currentUser, cancellationToken);
+        if (!scope.IsSuccess) return scope.Fail<AuditLogResponse>();
+        var providerId = scope.Value!.ProviderId;
+
         var entry = await context.BackOfficeAuditLogs.AsNoTracking()
+            .Where(a => providerId == null
+                        || context.BackOfficeUsers.Any(u => u.Id == a.ActorUserId && u.CustomerProviderId == providerId))
             .Where(a => a.Id == request.AuditLogId)
             .Select(a => new AuditLogResponse(
                 a.Id, a.OccurredAtUtc, a.ActorUserId, a.ActorUserName, a.IpAddress,
@@ -133,12 +146,18 @@ public sealed record GetAuditLogInitResponse(
 public sealed record GetAuditLogInitQuery
     : IRequestResult<GetAuditLogInitQuery, GetAuditLogInitResponse>;
 
-public sealed class GetAuditLogInitQueryHandler(IApplicationDbContext context)
+public sealed class GetAuditLogInitQueryHandler(IApplicationDbContext context, ICurrentUserService currentUser)
     : IRequestResultHandler<GetAuditLogInitQuery, GetAuditLogInitResponse>
 {
     public async Task<Result<GetAuditLogInitResponse>> Handle(GetAuditLogInitQuery request, CancellationToken cancellationToken = default)
     {
-        var logs = context.BackOfficeAuditLogs.AsNoTracking();
+        var scope = await BackOfficeUserScopeLoader.ResolveAsync(context, currentUser, cancellationToken);
+        if (!scope.IsSuccess) return scope.Fail<GetAuditLogInitResponse>();
+        var providerId = scope.Value!.ProviderId;
+
+        var logs = context.BackOfficeAuditLogs.AsNoTracking()
+            .Where(a => providerId == null
+                        || context.BackOfficeUsers.Any(u => u.Id == a.ActorUserId && u.CustomerProviderId == providerId));
 
         var actions = await logs.Select(a => a.Action).Distinct().OrderBy(a => a).ToListAsync(cancellationToken);
         var entityTypes = await logs.Select(a => a.EntityType).Distinct().OrderBy(e => e).ToListAsync(cancellationToken);

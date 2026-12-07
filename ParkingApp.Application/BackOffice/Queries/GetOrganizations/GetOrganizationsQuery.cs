@@ -9,14 +9,20 @@ namespace ParkingApp.Application.BackOffice.Queries.GetOrganizations;
 public sealed record GetOrganizationsQuery(ApprovalStatusEnum? ApprovalStatus)
     : IRequestResult<GetOrganizationsQuery, GetOrganizationsResponse>;
 
-public sealed class GetOrganizationsQueryHandler(IApplicationDbContext context)
+public sealed class GetOrganizationsQueryHandler(IApplicationDbContext context, ICurrentUserService currentUser)
     : IRequestResultHandler<GetOrganizationsQuery, GetOrganizationsResponse>
 {
     public async Task<Result<GetOrganizationsResponse>> Handle(
         GetOrganizationsQuery request,
         CancellationToken cancellationToken = default)
     {
-        var query = context.Organizations.AsNoTracking();
+        var scope = await BackOfficeUserScopeLoader.ResolveAsync(context, currentUser, cancellationToken);
+        if (!scope.IsSuccess) return scope.Fail<GetOrganizationsResponse>();
+        var providerId = scope.Value!.ProviderId;
+
+        // A client sees only the organization that owns their provider.
+        var query = context.Organizations.AsNoTracking()
+            .Where(o => providerId == null || (o.ParkingProvider != null && o.ParkingProvider.Id == providerId));
 
         if (request.ApprovalStatus.HasValue)
         {

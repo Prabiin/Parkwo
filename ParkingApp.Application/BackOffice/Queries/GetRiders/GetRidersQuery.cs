@@ -9,14 +9,21 @@ namespace ParkingApp.Application.BackOffice.Queries.GetRiders;
 public sealed record GetRidersQuery(VehicleTypeEnum? VehicleType)
     : IRequestResult<GetRidersQuery, GetRidersResponse>;
 
-public sealed class GetRidersQueryHandler(IApplicationDbContext context)
+public sealed class GetRidersQueryHandler(IApplicationDbContext context, ICurrentUserService currentUser)
     : IRequestResultHandler<GetRidersQuery, GetRidersResponse>
 {
     public async Task<Result<GetRidersResponse>> Handle(
         GetRidersQuery request,
         CancellationToken cancellationToken = default)
     {
-        var query = context.Users.AsNoTracking();
+        var scope = await BackOfficeUserScopeLoader.ResolveAsync(context, currentUser, cancellationToken);
+        if (!scope.IsSuccess) return scope.Fail<GetRidersResponse>();
+        var providerId = scope.Value!.ProviderId;
+
+        // A client sees the riders who have booked at their own facilities.
+        var query = context.Users.AsNoTracking()
+            .Where(u => providerId == null
+                        || context.Bookings.Any(b => b.UserId == u.Id && b.Facility!.ProviderId == providerId));
 
         if (request.VehicleType.HasValue)
         {

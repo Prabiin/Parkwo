@@ -9,15 +9,21 @@ namespace ParkingApp.Application.BackOffice.Queries.GetParkingProviders;
 public sealed record GetParkingProvidersQuery()
     : IRequestResult<GetParkingProvidersQuery, GetParkingProvidersResponse>;
 
-public sealed class GetParkingProvidersQueryHandler(IApplicationDbContext context)
+public sealed class GetParkingProvidersQueryHandler(IApplicationDbContext context, ICurrentUserService currentUser)
     : IRequestResultHandler<GetParkingProvidersQuery, GetParkingProvidersResponse>
 {
     public async Task<Result<GetParkingProvidersResponse>> Handle(
         GetParkingProvidersQuery request,
         CancellationToken cancellationToken = default)
     {
+        var scope = await BackOfficeUserScopeLoader.ResolveAsync(context, currentUser, cancellationToken);
+        if (!scope.IsSuccess) return scope.Fail<GetParkingProvidersResponse>();
+        var providerId = scope.Value!.ProviderId;
+
+        // A client sees only their own provider.
         var providers = await context.ParkingProviders
             .AsNoTracking()
+            .Where(p => providerId == null || p.Id == providerId)
             .OrderByDescending(p => p.CreatedAtUtc)
             .Select(p => new
             {

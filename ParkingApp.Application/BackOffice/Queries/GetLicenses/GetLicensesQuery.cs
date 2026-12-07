@@ -9,14 +9,21 @@ namespace ParkingApp.Application.BackOffice.Queries.GetLicenses;
 public sealed record GetLicensesQuery(ApprovalStatusEnum? ApprovalStatus)
     : IRequestResult<GetLicensesQuery, GetLicensesResponse>;
 
-public sealed class GetLicensesQueryHandler(IApplicationDbContext context, IImageUrlResolver imageUrls)
+public sealed class GetLicensesQueryHandler(IApplicationDbContext context, IImageUrlResolver imageUrls, ICurrentUserService currentUser)
     : IRequestResultHandler<GetLicensesQuery, GetLicensesResponse>
 {
     public async Task<Result<GetLicensesResponse>> Handle(
         GetLicensesQuery request,
         CancellationToken cancellationToken = default)
     {
-        var query = context.DrivingLicenses.AsNoTracking();
+        var scope = await BackOfficeUserScopeLoader.ResolveAsync(context, currentUser, cancellationToken);
+        if (!scope.IsSuccess) return scope.Fail<GetLicensesResponse>();
+        var providerId = scope.Value!.ProviderId;
+
+        // A client sees the licenses of riders who have booked at their facilities.
+        var query = context.DrivingLicenses.AsNoTracking()
+            .Where(d => providerId == null
+                        || context.Bookings.Any(b => b.UserId == d.UserId && b.Facility!.ProviderId == providerId));
 
         if (request.ApprovalStatus.HasValue)
         {

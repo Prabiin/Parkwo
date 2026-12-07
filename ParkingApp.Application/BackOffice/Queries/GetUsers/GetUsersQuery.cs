@@ -15,15 +15,21 @@ public sealed record GetUsersQuery(
     int PageSize = 20)
     : IRequestResult<GetUsersQuery, GetUsersResponse>;
 
-public sealed class GetUsersQueryHandler(IApplicationDbContext context)
+public sealed class GetUsersQueryHandler(IApplicationDbContext context, ICurrentUserService currentUser)
     : IRequestResultHandler<GetUsersQuery, GetUsersResponse>
 {
     public async Task<Result<GetUsersResponse>> Handle(
         GetUsersQuery request,
         CancellationToken cancellationToken = default)
     {
+        var scope = await BackOfficeUserScopeLoader.ResolveAsync(context, currentUser, cancellationToken);
+        if (!scope.IsSuccess) return scope.Fail<GetUsersResponse>();
+        var providerId = scope.Value!.ProviderId;
+
+        // A client sees only their own provider's users.
         var query = context.BackOfficeUsers.AsNoTracking()
-            .Where(u => !u.IsDeleted);
+            .Where(u => !u.IsDeleted)
+            .Where(u => providerId == null || u.CustomerProviderId == providerId);
 
         if (!string.IsNullOrWhiteSpace(request.SearchTerm))
         {

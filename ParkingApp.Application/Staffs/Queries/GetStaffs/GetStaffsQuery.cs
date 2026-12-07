@@ -1,3 +1,4 @@
+using ParkingApp.Application.BackOffice;
 using System.ComponentModel;
 using Microsoft.EntityFrameworkCore;
 using ParkingApp.Application.Common;
@@ -56,16 +57,21 @@ public sealed record StaffListItem(
     /// </summary>
     bool MustChangePassword);
 
-public sealed class GetStaffsQueryHandler(IApplicationDbContext context)
+public sealed class GetStaffsQueryHandler(IApplicationDbContext context, ICurrentUserService currentUser)
     : IRequestResultHandler<GetStaffsQuery, GetStaffsResponse>
 {
     public async Task<Result<GetStaffsResponse>> Handle(
         GetStaffsQuery request,
         CancellationToken cancellationToken = default)
     {
+        var scope = await BackOfficeUserScopeLoader.ResolveAsync(context, currentUser, cancellationToken);
+        if (!scope.IsSuccess) return scope.Fail<GetStaffsResponse>();
+        var providerId = scope.Value!.ProviderId;
+
         var query = context.Staffs
             .AsNoTracking()
-            .Where(s => !s.IsDeleted);
+            .Where(s => !s.IsDeleted)
+            .Where(s => providerId == null || s.Facility!.ProviderId == providerId);
 
         if (request.FacilityId is { } facilityId)
             query = query.Where(s => s.FacilityId == facilityId);

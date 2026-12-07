@@ -1,3 +1,4 @@
+using ParkingApp.Application.BackOffice;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using ParkingApp.Application.Common;
@@ -44,8 +45,13 @@ public sealed class ResendStaffInviteCommandHandler(
         ResendStaffInviteCommand request,
         CancellationToken cancellationToken = default)
     {
+        var scope = await BackOfficeUserScopeLoader.ResolveAsync(context, currentUser, cancellationToken);
+        if (!scope.IsSuccess) return scope.Fail<Unit>();
+        var providerId = scope.Value!.ProviderId;
+
         var staff = await context.Staffs
-            .FirstOrDefaultAsync(s => s.Id == request.StaffId && !s.IsDeleted, cancellationToken);
+            .FirstOrDefaultAsync(s => s.Id == request.StaffId && !s.IsDeleted
+                && (providerId == null || s.Facility!.ProviderId == providerId), cancellationToken);
 
         if (staff is null)
             return Result<Unit>.Failure("Staff member not found.", 404);

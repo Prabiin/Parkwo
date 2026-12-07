@@ -24,7 +24,13 @@ public sealed class UpdateDrivingLicenseApprovalCommandHandler(
         UpdateDrivingLicenseApprovalCommand request,
         CancellationToken cancellationToken = default)
     {
+        // A client acts only on their own provider's records.
+        var scope = await BackOfficeUserScopeLoader.ResolveAsync(context, currentUser, cancellationToken);
+        if (!scope.IsSuccess) return scope.Fail<Unit>();
+        var providerId = scope.Value!.ProviderId;
+
         var license = await context.DrivingLicenses
+            .Where(d => providerId == null || context.Bookings.Any(b => b.UserId == d.UserId && b.Facility!.ProviderId == providerId))
             .FirstOrDefaultAsync(d => d.Id == request.LicenseId, cancellationToken);
 
         if (license is null)

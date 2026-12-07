@@ -17,13 +17,19 @@ public sealed record DeleteReviewCommand(Guid ReviewId)
 
 public sealed class DeleteReviewCommandHandler(
     IApplicationDbContext context,
+    ICurrentUserService currentUser,
     IBackOfficeAuditWriter audit)
     : IRequestResultHandler<DeleteReviewCommand, Unit>
 {
     public async Task<Result<Unit>> Handle(DeleteReviewCommand request, CancellationToken cancellationToken = default)
     {
+        var scope = await BackOfficeUserScopeLoader.ResolveAsync(context, currentUser, cancellationToken);
+        if (!scope.IsSuccess) return scope.Fail<Unit>();
+        var providerId = scope.Value!.ProviderId;
+
         var review = await context.ParkingFacilityReviews
             .Include(r => r.Facility)
+            .Where(r => providerId == null || r.Facility!.ProviderId == providerId)
             .FirstOrDefaultAsync(r => r.Id == request.ReviewId, cancellationToken);
 
         if (review is null)

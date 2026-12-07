@@ -31,8 +31,14 @@ public sealed class ApproveWithdrawalCommandHandler(
         if (reviewerId is null)
             return Result<Unit>.Failure("Authentication required.", 401);
 
+        // A client acts only on their own provider's records.
+        var scope = await BackOfficeUserScopeLoader.ResolveAsync(context, currentUser, cancellationToken);
+        if (!scope.IsSuccess) return scope.Fail<Unit>();
+        var providerId = scope.Value!.ProviderId;
+
         var withdrawal = await context.WithdrawalRequests
             .Include(w => w.Provider)
+            .Where(w => providerId == null || w.ProviderId == providerId)
             .FirstOrDefaultAsync(w => w.Id == request.WithdrawalId, cancellationToken);
 
         if (withdrawal is null)

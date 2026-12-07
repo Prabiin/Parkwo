@@ -68,8 +68,13 @@ public sealed class UpdateUserCommandHandler(
         UpdateUserCommand request,
         CancellationToken cancellationToken = default)
     {
+        var scope = await BackOfficeUserScopeLoader.ResolveAsync(context, currentUser, cancellationToken);
+        if (!scope.IsSuccess) return scope.Fail<Unit>();
+        var providerId = scope.Value!.ProviderId;
+
         var user = await context.BackOfficeUsers
             .Include(u => u.UserRole)
+            .Where(u => providerId == null || u.CustomerProviderId == providerId)
             .FirstOrDefaultAsync(u => !u.IsDeleted && u.Id == request.UserId, cancellationToken);
 
         if (user is null)
@@ -121,6 +126,11 @@ public sealed class UpdateUserCommandHandler(
             : (targetAccountType == BackOfficeAccountTypeEnum.ClientUser
                 ? request.CustomerProviderId ?? user.CustomerProviderId
                 : user.CustomerProviderId);
+
+        // A client cannot make a user Parkwo staff or move them to another provider.
+        if (providerId is not null
+            && (targetAccountType != BackOfficeAccountTypeEnum.ClientUser || targetCustomerProviderId != providerId))
+            return Result<Unit>.Failure("You can only manage users of your own provider.", 400);
 
         if (targetAccountType == BackOfficeAccountTypeEnum.ClientUser)
         {
