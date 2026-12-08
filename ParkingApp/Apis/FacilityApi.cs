@@ -151,7 +151,7 @@ public class FacilityApi : EndpointGroupBase
         foreach (var file in files)
         {
             await using var stream = file.OpenReadStream();
-            var stored = await storage.SaveAsync(stream, file.FileName, file.ContentType, "facility-images", cancellationToken);
+            var stored = await storage.SaveAsync(stream, file.FileName, file.ContentType, StorageKeys.FacilityImages, cancellationToken);
 
             currentMaxOrder++;
 
@@ -159,7 +159,7 @@ public class FacilityApi : EndpointGroupBase
             {
                 FacilityId = facilityId,
                 FileName = stored.FileName,
-                Url = stored.Url,
+                Url = stored.Key,
                 ContentType = stored.ContentType,
                 SizeInBytes = stored.SizeInBytes,
                 SortOrder = currentMaxOrder,

@@ -112,12 +112,13 @@ public static class DependencyInjection
 
         services.AddSingleton(rateLimitingSettings);
 
-        // MinIO object storage (facility images)
-        var minioSettings = configuration.GetSection(MinioSettings.SectionName).Get<MinioSettings>()
-                            ?? throw new InvalidOperationException("MinIO settings are not configured.");
+        // Object storage: a private S3 bucket; clients get presigned links.
+        var s3Settings = configuration.GetSection(S3Settings.SectionName).Get<S3Settings>()
+                         ?? throw new InvalidOperationException("S3 settings are not configured.");
 
-        services.Configure<MinioSettings>(configuration.GetSection(MinioSettings.SectionName));
-        services.AddSingleton(minioSettings);
+        services.Configure<S3Settings>(configuration.GetSection(S3Settings.SectionName));
+        services.AddSingleton(s3Settings);
+        services.AddSingleton(_ => S3ClientFactory.Create(s3Settings));
 
         // Upload limits (image extensions + max MB). Optional section:
         // code defaults apply when neither appsettings nor env provides it,
@@ -405,8 +406,8 @@ public static class DependencyInjection
             services.AddSingleton<IPushSender, FirebasePushSender>();
         else
             services.AddSingleton<IPushSender, ConsolePushSender>();
-        services.AddScoped<IFileStorage, MinioFileStorage>();
-        services.AddScoped<IImageUrlResolver, MinioImageUrlResolver>();
+        services.AddScoped<IFileStorage, S3FileStorage>();
+        services.AddScoped<IImageUrlResolver, S3ImageUrlResolver>();
     }
 
     /// <summary>
@@ -417,9 +418,9 @@ public static class DependencyInjection
     [
         "ConnectionStrings:DefaultConnection",
         "Jwt:Secret",
-        "Minio:Endpoint",
-        "Minio:AccessKey",
-        "Minio:SecretKey"
+        "S3:Endpoint",
+        "S3:AccessKey",
+        "S3:SecretKey"
     ];
 
     private static void RequireSecrets(IConfiguration configuration)

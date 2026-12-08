@@ -97,10 +97,9 @@ public class BackOfficePermissionTests
                 ["Jwt:Secret"] = "test-secret-test-secret-test-secret-test-secret",
                 ["Jwt:Issuer"] = "ParkingApp.Tests",
                 ["Jwt:Audience"] = "ParkingApp.Tests",
-                ["Minio:Endpoint"] = "localhost:9000",
-                ["Minio:AccessKey"] = "test",
-                ["Minio:SecretKey"] = "test",
-                ["Minio:PublicBaseUrl"] = "http://localhost:9000/parkingapp"
+                ["S3:Endpoint"] = "s3.ap-south-1.amazonaws.com",
+                ["S3:AccessKey"] = "test",
+                ["S3:SecretKey"] = "test"
             })
             .Build();
 

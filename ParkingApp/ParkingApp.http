@@ -78,7 +78,7 @@ Content-Type: application/json
 GET {{ParkingApp_HostAddress}}/licenses/init
 Authorization: Bearer paste-access-token-here
 
-### Submit driving license (requires Bearer token; MinIO license-images/; starts Pending)
+### Submit driving license (requires Bearer token; S3 license-images/; starts Pending)
 ### NOTE: OPTIONAL for parking - booking and payment no longer check a license; it is kept for a future ride-rental feature.
 # NOTE: multipart/form-data — fields licenseNumber, categories (comma-separated codes, e.g. "2,4"), expiryDate (yyyy-MM-dd), files front + back
 POST {{ParkingApp_HostAddress}}/licenses
@@ -343,7 +343,7 @@ Authorization: Bearer paste-backoffice-token-here
 PUT {{ParkingApp_HostAddress}}/backoffice/staff/paste-staff-id-here/password
 Authorization: Bearer paste-backoffice-token-here
 
-### Upload facility images (optional, MinIO-backed; more images = faster compliance review)
+### Upload facility images (optional, S3-backed; more images = faster compliance review)
 # NOTE: set Content-Type: multipart/form-data with file fields named "files" (REST Client sends files via $file variables in .http files)
 POST {{ParkingApp_HostAddress}}/facilities/paste-facility-id-here/images
 Authorization: Bearer paste-app-token-here
@@ -356,7 +356,7 @@ Content-Type: image/jpeg
 < ./gate.jpg
 ------imageboundary--
 
-### Upload profile picture (single file, MinIO profile-images/; replaces previous)
+### Upload profile picture (single file, S3 profile-images/; replaces previous)
 POST {{ParkingApp_HostAddress}}/profile/picture
 Authorization: Bearer paste-app-token-here
 Content-Type: multipart/form-data; boundary=----imageboundary

@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using ParkingApp.Application.Common;
 using ParkingApp.Api.Infrastructure;
 using ParkingApp.Application.Common.Cqrs;
 using ParkingApp.Application.Common.Helpers;
@@ -56,15 +57,15 @@ public class ProfileApi : EndpointGroupBase
             return Results.BadRequest(new { Errors = new[] { fileError } });
 
         await using var stream = file.OpenReadStream();
-        var stored = await storage.SaveAsync(stream, file.FileName, file.ContentType, "profile-images", cancellationToken);
+        var stored = await storage.SaveAsync(stream, file.FileName, file.ContentType, StorageKeys.ProfileImages, cancellationToken);
 
         var previousUrl = user.ProfileImageUrl;
-        user.ProfileImageUrl = stored.Url;
+        user.ProfileImageUrl = stored.Key;
         user.UpdatedAtUtc = DateTimeOffset.UtcNow;
 
         await context.SaveChangesAsync(cancellationToken);
 
-        if (!string.IsNullOrWhiteSpace(previousUrl) && previousUrl != stored.Url)
+        if (!string.IsNullOrWhiteSpace(previousUrl) && previousUrl != stored.Key)
         {
             try
             {

@@ -1,17 +1,12 @@
 namespace ParkingApp.Application.Common.Interfaces;
 
 /// <summary>
-/// Rewrites a stored object URL (as persisted by <see cref="IFileStorage"/>) into
-/// one the current caller can actually fetch. Storage writes the configured
-/// <c>Minio:PublicBaseUrl</c> into the row; when that host is only reachable
-/// inside the cluster (localhost), this swaps it for the request's public origin
-/// so browsers and phones get a working URL.
+/// Turns a stored file value (an object key, or a full URL from older rows)
+/// into a short-lived presigned link the caller can open. The bucket itself is
+/// private, so this is the only way a file reaches a client.
 /// </summary>
 public interface IImageUrlResolver
 {
-    /// <summary>
-    /// Resolves a single stored URL. Null/empty input is returned unchanged;
-    /// URLs that do not look like storage objects are returned as-is.
-    /// </summary>
+    /// <summary>A presigned link for the stored value; null/empty input is returned unchanged.</summary>
     string? Resolve(string? storedUrl);
 }

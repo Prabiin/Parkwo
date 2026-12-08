@@ -53,7 +53,7 @@ artifacts/
 efbundle*
 migrate-bundle*
 
-# Local dev uploads (MinIO holds the real files)
+# Local dev uploads (S3 holds the real files)
 uploads/
 
 # Environment secrets (server .env — never commit)

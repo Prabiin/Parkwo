@@ -60,7 +60,7 @@ public sealed class CreateBannerCommandHandler(
         StoredFile stored;
         await using (var stream = image.Content)
         {
-            stored = await storage.SaveAsync(stream, image.FileName, image.ContentType, "banner-images", cancellationToken);
+            stored = await storage.SaveAsync(stream, image.FileName, image.ContentType, StorageKeys.BannerImages, cancellationToken);
         }
 
         var banner = new Banner
@@ -73,7 +73,7 @@ public sealed class CreateBannerCommandHandler(
             StartsAtUtc = request.StartsAtUtc,
             EndsAtUtc = request.EndsAtUtc,
             ImageFileName = stored.FileName,
-            ImageUrl = stored.Url,
+            ImageUrl = stored.Key,
             ImageContentType = stored.ContentType,
             ImageSizeInBytes = stored.SizeInBytes,
             CreatedAtUtc = DateTimeOffset.UtcNow,

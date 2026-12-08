@@ -186,7 +186,7 @@ public class WithdrawalTests
 
         Assert.Contains("Jwt__Secret", ex.Message);
         Assert.Contains("ConnectionStrings__DefaultConnection", ex.Message);
-        Assert.Contains("Minio__SecretKey", ex.Message);
+        Assert.Contains("S3__SecretKey", ex.Message);
     }
 
     private sealed class FakeEnvironment : IHostEnvironment

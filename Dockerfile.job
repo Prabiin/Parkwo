@@ -1,6 +1,6 @@
 # Parkwo background jobs (birthday emails today; more later).
 # Runs as its own container next to the API, with the same environment
-# variables (ConnectionStrings__DefaultConnection, Jwt__*, Minio__*, Email__*).
+# variables (ConnectionStrings__DefaultConnection, Jwt__*, S3__*, Email__*).
 # It serves no HTTP traffic, so it exposes no port.
 
 # ---------- Build ----------

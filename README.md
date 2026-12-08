@@ -4,6 +4,13 @@ A peer-to-peer parking marketplace API where users find parking spaces and land 
 
 ## Change Log
 
+### 2026-12-08 — File storage on Amazon S3 with presigned links
+
+- Files stay in the **same S3 bucket** with the same keys and credentials. The storage client is now the AWS SDK (`AWSSDK.S3`), and the open `/{bucket}/{key}` pass-through route is removed, so the bucket no longer needs to be publicly readable.
+- Every file a client sees is a **presigned GET link** made per request by `IImageUrlResolver` (default 60 minutes, `S3:PresignedUrlExpiryMinutes`). Signing is local, so lists cost no extra S3 calls. Mobile apps should cache images by object key, not by the full link, since the link changes on each request.
+- New uploads store only the **object key** (`license-images/<id>.png`). Existing rows that hold a full URL keep working: `StorageKeys.ToKey` takes everything from the known folder on, whatever host or bucket the old URL names. No database migration.
+- **Config renamed, values unchanged:** section `S3` with the same keys as before (`Endpoint`, `AccessKey`, `SecretKey`, `Bucket`, `UseSsl`, `Region`), so env vars become `S3__Endpoint`, `S3__AccessKey`, `S3__SecretKey`, `S3__Bucket`, `S3__UseSsl`, `S3__Region` (compose: `S3_*` in `.env`). `Region` is optional and read from an AWS endpoint. `PublicBaseUrl` is no longer used; links are signed for the bucket itself.
+
 ### 2026-11-30 (2) — NestSMS OTP in Production, BackOffice SMS/OTP test console
 
 - Production OTP delivery now calls NestSMS over HTTPS with a verified OTP template (`message_type: otp`, variables `otp` / `app_name`). A failed send cancels the OTP row and returns 502; Development and Staging keep `ConsoleOtpSender` and `devCode`, so no SMS is bought outside Production.
@@ -31,7 +38,7 @@ A peer-to-peer parking marketplace API where users find parking spaces and land 
 - **Who can review.** `POST /facilities/{id}/reviews` now refuses (403) the lot's individual owner and every member of its owning organization, and anyone without at least one stay there that was paid (completed payment) and closed at the exit gate (`Completed`). The one-review-per-rider rule is unchanged.
 - **`GET /facilities/{id}/live-status`** (owner or owning-org members only): per vehicle type `capacity`, `occupied` (parked now), `reserved` (paid, not arrived, window in the next hour), `onHold` (unpaid 5-minute holds) and `available` — the same next-hour window the rider map uses, so both see one number. Plus revenue for today, this month and all time: `grossNpr`, `platformFeeNpr`, `providerEarningsNpr`, `paidBookings`, counted from completed gateway payments only (bookings + overstay), bucketed by `paidAtUtc`.
 - **Payout account.** `POST /parking-providers` now requires `payoutAccount: { bankName, branchName?, accountName, accountNumber }` — all rider money lands in Parkwo's account and this is where the owner's share is sent. `PUT /parking-providers/{providerId}/payout-account` adds or changes it (individual owner / org Owner only). Any change of bank, name or number clears `PayoutAccountVerifiedAtUtc`, so payouts wait for BackOffice to re-verify rather than follow a hijacked login. Lists show the number masked (last 4 only). Providers registered earlier have no account until they add one.
-- **New project `ParkingApp.Job`** (background jobs, own process, `Dockerfile.job`). It reuses `AddInfrastructure`, so it needs the API's configuration keys (`ConnectionStrings`, `Jwt`, `Minio`, `Email`). First job: **birthday emails**, daily at `Jobs:BirthdayEmail:RunAt` (default 08:00 Kathmandu), catching up on start-up if that time has passed. `Users.LastBirthdayGreetingYear` makes re-runs safe; 29 Feb birthdays are greeted on 28 Feb in non-leap years. Needs a real `Email:Provider` to actually send; with none set it only logs.
+- **New project `ParkingApp.Job`** (background jobs, own process, `Dockerfile.job`). It reuses `AddInfrastructure`, so it needs the API's configuration keys (`ConnectionStrings`, `Jwt`, `S3`, `Email`). First job: **birthday emails**, daily at `Jobs:BirthdayEmail:RunAt` (default 08:00 Kathmandu), catching up on start-up if that time has passed. `Users.LastBirthdayGreetingYear` makes re-runs safe; 29 Feb birthdays are greeted on 28 Feb in non-leap years. Needs a real `Email:Provider` to actually send; with none set it only logs.
 - Migration `AddReviewRulesPayoutAccountAndBirthdayGreeting` (payout columns on `ParkingProviders`, `LastBirthdayGreetingYear` on `Users`). Tests 380.
 
 ### 2026-11-21 — Rider app backing: booking list, active booking, saved places, simpler vehicles
@@ -128,7 +135,7 @@ A peer-to-peer parking marketplace API where users find parking spaces and land 
 
 - New `FreeParkingFacility` (+ `FreeParkingFacilityImage`) entity, table, EF config and migration `20261011152858_AddFreeParkingFacility`. It is deliberately a **separate table**, not a nullable-provider `ParkingFacility`: free parkings have no provider, no approval and no price, and must never be bookable — a separate table guarantees the booking gate and the review flow (both keyed on `ApprovalStatus == Verified`) can never pick one up.
 - Fields: name, description, address, required lat/long (from which a GiST-indexed PostGIS `Location` point is derived), nullable two/four-wheeler occupancy (informational — never gated), `isActive` (publish toggle), `isDeleted` (soft delete) and optional images. No `providerId`, no prices, no approval, no ratings.
-- BackOffice CRUD (BackOffice token): `POST /backoffice/free-parkings` and `PUT /backoffice/free-parkings/{id}` are each **one multipart request** carrying the fields *and* the photos (mirrors `POST /licenses`), plus `GET /backoffice/free-parkings?name=&isActive=` (one endpoint returning **all** non-deleted rows ordered by name; optional case-insensitive `name` partial search and `isActive=true/false` for Active/Inactive), `GET /backoffice/free-parkings/{id}` (detail, with images, for populating the edit page) and `DELETE /backoffice/free-parkings/{id}` (soft delete, also flips `isActive` off). On update the request's image set is the final state: `keepImageIds` retains existing photos, `files` appends new ones, and anything not kept is deleted. Images are stored under `free-parking-images/` in MinIO; the operator's id is recorded in `createdBy`/`updatedBy`.
+- BackOffice CRUD (BackOffice token): `POST /backoffice/free-parkings` and `PUT /backoffice/free-parkings/{id}` are each **one multipart request** carrying the fields *and* the photos (mirrors `POST /licenses`), plus `GET /backoffice/free-parkings?name=&isActive=` (one endpoint returning **all** non-deleted rows ordered by name; optional case-insensitive `name` partial search and `isActive=true/false` for Active/Inactive), `GET /backoffice/free-parkings/{id}` (detail, with images, for populating the edit page) and `DELETE /backoffice/free-parkings/{id}` (soft delete, also flips `isActive` off). On update the request's image set is the final state: `keepImageIds` retains existing photos, `files` appends new ones, and anything not kept is deleted. Images are stored under `free-parking-images/` in S3; the operator's id is recorded in `createdBy`/`updatedBy`.
 - **Soft-deleted rows are never surfaced anywhere** — not to riders and not in BackOffice list or detail. A row that is absent either does not exist or is deleted, and is recoverable only by a manual data patch. Detail shows active *and* inactive rows (and 404s a deleted one).
 - `GET /facilities/nearby` now merges active, non-deleted free parkings into the same nearest-first list with `isFree = true` and price `0`; provider-owned paid facilities carry `isFree = false`. In `vehicleType` mode a free lot is kept unless it explicitly declares `0` of that type (null = unknown → kept). Still max 50 overall.
 - New rider read `GET /free-parkings/{id}` (auth) backs the "tap a marker → detail" screen — only active, non-deleted rows, with images resolved to reachable URLs. There is no booking path: free parkings never touch `POST /bookings`.
@@ -159,7 +166,7 @@ A peer-to-peer parking marketplace API where users find parking spaces and land 
 ### 2026-09-28 — Config env parity + license pipeline cleanup
 
 - `ParkingStandards__*` env keys added to `docker-compose.yml` (test server now carries both `Upload__*` and `ParkingStandards__*`; on Render/AWS set the same keys as plain env — only secrets belong in a vault).
-- License submission pipeline moved out of the API tier: `POST /licenses` only maps the multipart form to `CreateDrivingLicenseCommand` (raw strings + file records); parsing, `UploadValidation`, MinIO upload, duplicate checks and persistence all run in the handler. Shared helpers (`UploadValidation`, `LicenseCategoryParser`, `ApprovalTransitions`, `ParkingCapacity`) live in `Application/Common/Helpers`.
+- License submission pipeline moved out of the API tier: `POST /licenses` only maps the multipart form to `CreateDrivingLicenseCommand` (raw strings + file records); parsing, `UploadValidation`, S3 upload, duplicate checks and persistence all run in the handler. Shared helpers (`UploadValidation`, `LicenseCategoryParser`, `ApprovalTransitions`, `ParkingCapacity`) live in `Application/Common/Helpers`.
 - No migration (no schema change). Build + tests pass.
 
 ### 2026-09-28 — Capacity counts replace spot rows (approval-gated increases)
@@ -200,7 +207,7 @@ A peer-to-peer parking marketplace API where users find parking spaces and land 
 
 ### 2026-09-28 — Upload limits moved to config (extensions jpg/jpeg/png)
 
-- Deleted the `AllowedImageTypes` / `MaxImageBytes` constants duplicated in `ProfileApi`, `FacilityApi`, `LicenseApi`. New `UploadSettings` section (`MaxImageSizeInMB: 5`, `AllowedImageTypes: [jpg, jpeg, png]`) in `appsettings.Development.json` + `Upload__*` env passthrough in compose — override on the server later via `Upload__MaxImageSizeInMB` / `Upload__AllowedImageTypes__0..n` env vars, no code change. Code defaults match when the section is absent (no startup throw, unlike Jwt/Minio).
+- Deleted the `AllowedImageTypes` / `MaxImageBytes` constants duplicated in `ProfileApi`, `FacilityApi`, `LicenseApi`. New `UploadSettings` section (`MaxImageSizeInMB: 5`, `AllowedImageTypes: [jpg, jpeg, png]`) in `appsettings.Development.json` + `Upload__*` env passthrough in compose — override on the server later via `Upload__MaxImageSizeInMB` / `Upload__AllowedImageTypes__0..n` env vars, no code change. Code defaults match when the section is absent (no startup throw, unlike Jwt/Storage).
 - Validation is now extension-based (`Path.GetExtension`, case-insensitive) + size check in one shared helper (`UploadValidation.ValidateImage`); MIME-type sniffing dropped. Note the type allowlist narrowed: **webp/gif no longer accepted** (was jpeg/png/webp/gif).
 - No migration (no schema change). Build + tests pass.
 
@@ -208,7 +215,7 @@ A peer-to-peer parking marketplace API where users find parking spaces and land 
 
 - New `VehicleCategoryEnum` (`Scooter = 1`, `Motorcycle = 2`, `CarJeepVan = 3`) — what the vehicle **is**. `VehicleTypeEnum` (`TwoWheeler`/`FourWheeler`) stays as the **spot-size** class; the two must agree (`Scooter`/`Motorcycle` ↔ `TwoWheeler`, `CarJeepVan` ↔ `FourWheeler`, enforced by `LicenseCoverage.MatchesSpotType` in the vehicle validator).
 - New `LicenseCategoryEnum` (Nepal DoTM letters on the card: `K = 1` scooter/moped, `A = 2` motorcycle, `A1 = 3` heavy motorcycle, `B = 4` car/jeep/van) with a server-side coverage matrix (`LicenseCoverage.Covers`): Scooter ← K/A/A1, Motorcycle ← A/A1 (K rejected), Car/Jeep/Van ← B only. No cross two↔four coverage. 17 xUnit tests lock the matrix.
-- New `DrivingLicense` entity (one row per user: `LicenseNumber` globally unique, `Categories` as Postgres `integer[]`, front/back photo URLs in MinIO `license-images/`, `ExpiryDate`, `ApprovalStatus` default `Pending`) + table `DrivingLicenses` (unique `UserId`, unique `LicenseNumber`, cascade delete).
+- New `DrivingLicense` entity (one row per user: `LicenseNumber` globally unique, `Categories` as Postgres `integer[]`, front/back photo URLs in S3 `license-images/`, `ExpiryDate`, `ApprovalStatus` default `Pending`) + table `DrivingLicenses` (unique `UserId`, unique `LicenseNumber`, cascade delete).
 - New endpoints (auth): `POST /licenses` (multipart: `licenseNumber`, `categories` comma-separated codes e.g. `"2,4"`, `expiryDate` `yyyy-MM-dd`, files `front`+`back` jpg/jpeg/png ≤ 5 MB (limits from `Upload` config — see Change Log 2026-09-28) — creates `Pending`; resubmission allowed only after `Rejected`, old photos deleted best-effort) → `Guid`; `GET /licenses` → license with category descriptions + approval status (404 when nothing submitted); `GET /licenses/init` → `{ licenseCategories[] }`. `GET /vehicles/init` now also returns `{ vehicleCategories[] }`.
 - `Vehicle` gains `VehicleCategory`, `Brand`, `Model`, `Color` (all mandatory at `POST /vehicles`, surfaced in `GET /vehicles` with descriptions — for lost-bike identification). `POST /vehicles` additionally checks a **Verified** license: insufficient categories → 409 (no license / non-Verified license → allowed; the hard gate moves to bookings). The booking-time license gate + BackOffice license verification queue are next.
 - Migration `20260928134240_AddDrivingLicenseAndVehicleDetails`. Build + tests pass.
@@ -228,9 +235,9 @@ A peer-to-peer parking marketplace API where users find parking spaces and land 
 - `PUT /profile` takes `FullName`, `PhoneNumber`, `Email`, `Gender`, `DateOfBirth`. The target row is found by the request phone (the OTP-time "dirty" row; UI shows it locked) — a changed/unknown number returns 404 — and must belong to the token owner (403 otherwise, blocking cross-account overwrites). Gender/DOB mandatory; `IsProfileComplete` = name + email + gender + DOB (picture stays optional).
 - No migration (no schema change). Build passes.
 
-### 2026-09-19 — Facility images (MinIO) + ratings & reviews + profile picture
+### 2026-09-19 — Facility images (S3) + ratings & reviews + profile picture
 
-- **Images are optional at onboarding, MinIO-backed.** One `parkingapp` bucket, three prefixes: `facility-images/`, `profile-images/` and `free-parking-images/` (S3/MinIO "folders" are key prefixes). `POST /facilities/{id}/images` (multipart, owner-only) and `POST /profile/picture` (single file, replaces the previous one — the old object is deleted best-effort) are the standalone uploads; free-parking photos instead ride along with the create/update multipart requests. Only the public URL is persisted (`ParkingFacilityImages` / `FreeParkingFacilityImages` rows / `Users.ProfileImageUrl`); jpg/jpeg/png ≤ 5 MB (limits from `Upload` config — override via `Upload__*` env vars).
+- **Images are optional at onboarding, S3-backed.** One `parkingapp` bucket, three prefixes: `facility-images/`, `profile-images/` and `free-parking-images/` (S3 "folders" are key prefixes). `POST /facilities/{id}/images` (multipart, owner-only) and `POST /profile/picture` (single file, replaces the previous one — the old object is deleted best-effort) are the standalone uploads; free-parking photos instead ride along with the create/update multipart requests. Only the public URL is persisted (`ParkingFacilityImages` / `FreeParkingFacilityImages` rows / `Users.ProfileImageUrl`); jpg/jpeg/png ≤ 5 MB (limits from `Upload` config — override via `Upload__*` env vars).
 - **Compliance sees the evidence.** Facility list/detail responses (mobile + BackOffice) carry `ImageCount` and the image list — facilities with no images are the ones compliance spends manual review time on.
 - **Rating stored on the table, reviews in their own table** (the standard Booking/Google pattern): `ParkingFacilities` gains `AverageRating` + `RatingCount`, recomputed transactionally on each accepted review; `ParkingFacilityReviews` holds one row per review (`FacilityId`, `AuthorId`, `Rating` 1–5, optional `Comment`), with a **unique `(FacilityId, AuthorId)`** constraint = one review per rider per facility.
 - **Usage proof deferred to bookings (no visit table).** A dedicated `ParkingFacilityVisits` entity was considered and removed — an owner-recorded visit is gameable and becomes dead code once bookings arrive. Reviews currently require a `Verified` facility + the one-review rule; a `TODO(bookings)` in the handler marks where a completed-booking/payment check slots in.
@@ -342,7 +349,7 @@ No business-logic changes today. The goal was to lock in the folder pattern the 
 
 Not every lot has a landlord. Parkwo lists its own **free** parkings from BackOffice — a public convenience, not a marketplace listing. They live in their own table (`FreeParkingFacility`), carry no provider, price, approval, capacity gating or ratings, and are **never bookable**: the booking gate and the review flow are both keyed on `ApprovalStatus == Verified`, and a separate table guarantees they can never be picked up. Riders see them as `isFree` markers on the map and can open a detail page, nothing more.
 
-- BackOffice CRUD is **one multipart request per create/update** (fields + photos together, mirroring `POST /licenses`); an edit's image set is the final state (`keepImageIds` retains, `files` appends, unlisted are deleted). Photos live under `free-parking-images/` in MinIO.
+- BackOffice CRUD is **one multipart request per create/update** (fields + photos together, mirroring `POST /licenses`); an edit's image set is the final state (`keepImageIds` retains, `files` appends, unlisted are deleted). Photos live under `free-parking-images/` in S3.
 - Publish is a toggle (`isActive`); delete is a **soft delete that surfaces nowhere** — list, detail and the rider map all hide it. Detail returns active *and* inactive rows and 404s a deleted one.
 - In `GET /facilities/nearby` a free lot carries `isFree = true`, price `0`, an informational (never-gated) occupancy and a `Verified`-style approval so the same list can render it beside paid pins. Free lots are matched by free-text search too.
 
@@ -430,7 +437,7 @@ For OTP, the code is returned in the `send-otp` response as `devCode` only in De
 | Database | PostgreSQL 17 + PostGIS 3.5 |
 | Auth | JWT (access + refresh tokens) + OTP verification |
 | Caching | Redis 7 (provisioned, not yet wired) |
-| Storage | MinIO S3-compatible (provisioned, not yet wired) |
+| Storage | Amazon S3, private bucket, presigned links |
 | Containerization | Docker Compose |
 | Testing | xUnit 2.9 |
 
@@ -548,7 +555,7 @@ Domain <- Application <- Infrastructure <- Api
 | Gender | GenderEnum? | Male (1), Female (2), Other (3) |
 | DateOfBirth | DateOnly? | `date`, birthday wishes later |
 | IsPhoneVerified | bool | Default false |
-| ProfileImageUrl | string? | Optional, max 500 (MinIO `profile-images/` URL, via `POST /profile/picture`) |
+| ProfileImageUrl | string? | Optional, max 500 (S3 `profile-images/` URL, via `POST /profile/picture`) |
 | RefreshTokens | ICollection\<RefreshToken\> | Navigation |
 
 All entities inherit from `AuditableEntity` which provides `Id` (Guid via `Guid.CreateVersion7()`), `CreatedAtUtc`, `UpdatedAtUtc`, `CreatedBy`, `UpdatedBy`.
@@ -614,7 +621,7 @@ One row per user (mirrors the DoTM smart card — categories accumulate over tim
 | UserId | Guid | FK to User, cascade delete, **unique** (one license per account) |
 | LicenseNumber | string | Required, max 30, normalized to uppercase, **unique** globally |
 | Categories | List\<LicenseCategoryEnum\> | Required, distinct (K/A/A1/B — Postgres `integer[]`) |
-| FrontImageUrl / BackImageUrl | string | Required, max 500 (MinIO `license-images/` URLs) |
+| FrontImageUrl / BackImageUrl | string | Required, max 500 (S3 `license-images/` URLs) |
 | ExpiryDate | DateOnly | Required, must be future (`yyyy-MM-dd`) |
 | ApprovalStatus | ApprovalStatusEnum | Pending (1, default), Verified, UnderReview, Rejected |
 
@@ -690,13 +697,13 @@ A single parking location a provider runs. Created by the provider's owner; each
 | Reviews | ICollection\<ParkingFacilityReview\> | Navigation |
 
 #### ParkingFacilityImage (`ParkingApp.Domain/ParkingFacilityImage.cs`)
-Optional onboarding evidence. Bytes live in MinIO (`parkingapp` bucket, `facilities/` prefix); the row stores the public URL + metadata so compliance can review thumbnails without touching storage.
+Optional onboarding evidence. Bytes live in S3 (`parkingapp` bucket, `facilities/` prefix); the row stores the object key + metadata so compliance can review thumbnails without touching storage.
 
 | Property | Type | Constraints |
 |---|---|---|
 | FacilityId | Guid | FK to ParkingFacility, cascade delete |
 | FileName | string | Required, max 255 (original name) |
-| Url | string | Required, max 500 (public MinIO URL) |
+| Url | string | Required, max 500 (S3 object key; older rows hold a full URL) |
 | ContentType | string | Required, max 100 |
 | SizeInBytes | long | Required |
 | SortOrder | int | Required (upload order) |
@@ -728,13 +735,13 @@ A public, free parking place listed by Parkwo itself (BackOffice), **not** by a 
 | Images | ICollection\<FreeParkingFacilityImage\> | Navigation |
 
 #### FreeParkingFacilityImage (`ParkingApp.Domain/FreeParkingFacilityImage.cs`)
-Optional photos of a free parking, uploaded by BackOffice (free parkings have no owner). Mirrors `ParkingFacilityImage`; bytes live in MinIO under the `free-parking-images/` prefix.
+Optional photos of a free parking, uploaded by BackOffice (free parkings have no owner). Mirrors `ParkingFacilityImage`; bytes live in S3 under the `free-parking-images/` prefix.
 
 | Property | Type | Constraints |
 |---|---|---|
 | FreeParkingFacilityId | Guid | FK to FreeParkingFacility, cascade delete |
 | FileName | string | Required, max 255 (original name) |
-| Url | string | Required, max 500 (public MinIO URL) |
+| Url | string | Required, max 500 (S3 object key; older rows hold a full URL) |
 | ContentType | string | Required, max 100 |
 | SizeInBytes | long | Required |
 | SortOrder | int | Required (upload order) |
@@ -887,12 +894,12 @@ RefreshTokenCommand (RefreshToken)                                            ->
 LogoutCommand       (RefreshToken)                                            -> LogoutResponse     (Message)
 UpdateProfileCommand(FullName, PhoneNumber, Email, Gender, DateOfBirth)            -> Guid (user id; Gender is GenderEnum, DateOfBirth is DateOnly "yyyy-MM-dd")
 CreateVehicleCommand(VehicleTypeEnum, VehicleCategoryEnum, Name, VehicleNumber, Brand, Model, Color) -> Guid (vehicle id; VehicleCategory must agree with VehicleType; Verified license with insufficient categories → 409)
-CreateDrivingLicenseCommand(LicenseNumber, CategoriesRaw "2,4", ExpiryDateRaw yyyy-MM-dd, Front/Back file uploads) -> Guid (license id; parsing + MinIO upload + resubmission-after-Rejected all in the handler; API tier only maps the multipart form)
+CreateDrivingLicenseCommand(LicenseNumber, CategoriesRaw "2,4", ExpiryDateRaw yyyy-MM-dd, Front/Back file uploads) -> Guid (license id; parsing + S3 upload + resubmission-after-Rejected all in the handler; API tier only maps the multipart form)
 CreateOrganizationCommand (Name, RegistrationNumber, ContactNumber, Address)   -> Guid (organization id)
 CreateParkingProviderCommand (ProviderType, OrganizationId?)                   -> Guid (provider id)
 CreateParkingFacilityCommand (ProviderId, Name, Description?, Address, Latitude?, Longitude?, HasMarkedParkingLot, TwoWheelerOccupancy, FourWheelerOccupancy, LandAreaSqM?) -> Guid (facility id)
 UpdateFacilityCapacityCommand (FacilityId, TwoWheelerOccupancy?, FourWheelerOccupancy?, LandAreaSqM?) -> Unit (Verified → pending columns; else live)
-UploadImages (multipart files, owner-only, MinIO)                               -> { Images[Id, Url, FileName, ContentType, SizeInBytes, SortOrder] }
+UploadImages (multipart files, owner-only, S3)                               -> { Images[Id, Url, FileName, ContentType, SizeInBytes, SortOrder] }
 UploadProfilePicture (multipart file, replaces previous)                        -> { ProfileImageUrl }
 CreateParkingFacilityReviewCommand (FacilityId, Rating 1-5, Comment?)           -> Guid (review id) — requires Verified facility (booking check: TODO)
 ```
@@ -964,7 +971,6 @@ Development implementation (`ParkingApp.Infrastructure/Auth/ConsoleOtpSender.cs`
 Services provisioned:
 - **PostgreSQL 17 + PostGIS 3.5** -- `localhost:5432`
 - **Redis 7** -- `localhost:6379` (not yet wired)
-- **MinIO** -- `localhost:9000` (API), `localhost:9001` (Console) (not yet wired)
 
 ## Secrets
 
@@ -976,7 +982,7 @@ No password, key, token or connection string is ever kept in `appsettings*.json`
 | docker-compose | `.env` (git-ignored; copy `.env.example`). Compose refuses to start when a required value is missing. |
 | Render / AWS | Environment variables, `Section__Key` (e.g. `Jwt__Secret`). On AWS, inject them from Secrets Manager / Parameter Store into the EC2 service environment. |
 
-**Required** (the API and the job refuse to start without them, naming the missing key): `ConnectionStrings:DefaultConnection`, `Jwt:Secret` (≥ 32 chars), `Minio:Endpoint`, `Minio:AccessKey`, `Minio:SecretKey`.
+**Required** (the API and the job refuse to start without them, naming the missing key): `ConnectionStrings:DefaultConnection`, `Jwt:Secret` (≥ 32 chars), `S3:Endpoint`, `S3:AccessKey`, `S3:SecretKey`.
 **Optional** (the feature stays off until set): `Pass:SigningKey`, `Khalti:SecretKey` / `Khalti:PublicKey`, `Email:ApiKey`, `Email:UserName` / `Email:Password`.
 
 First-time local setup (PowerShell, from the repo root):
@@ -1070,7 +1076,7 @@ Walk-in riders have no account, so they get no push. Staff opening a walk-in are
 
 **Setup.** Firebase console → Project settings → Service accounts → *Generate new private key*. Keep the file out of the repo (it is gitignored) and give it to the **job** process: `Firebase:CredentialsPath` (compose: `FIREBASE_KEY_FILE` = host path, `FIREBASE_CREDENTIALS_PATH=/run/secrets/firebase.json`) or `Firebase:CredentialsJson` (the file's content). Without either, pushes are only logged. Settings: `Jobs:NotificationDispatch:IntervalSeconds` 5, `Jobs:CampaignDispatch:IntervalSeconds` 30, `Jobs:CampaignDispatch:StaleAfterMinutes` 10, `Jobs:BookingReminders:ArrivalLeadMinutes` 15, `Jobs:BookingReminders:EndingLeadMinutes` 15/10/5.
 
-## Test Server (all-in-one: API + Postgres + MinIO)
+## Test Server (all-in-one: API + Postgres)
 
 ```bash
 # From the repo root (Docker Desktop must be running)
@@ -1082,11 +1088,11 @@ docker compose logs -f api
 
 - API: `http://localhost:8080` (OpenAPI JSON at `/openapi/v1.json` in Development)
 - Interactive API docs (Swagger UI, try-it included): `http://localhost:8080/swagger` — the mobile team pastes the `accessToken` from login into **Authorize** once and every request then carries it
-- MinIO console: `http://localhost:9001` (admin / admin12345); S3 endpoint `:9000`
+- Files: the S3 bucket from `S3_ENDPOINT` / `S3_ACCESS_KEY` / `S3_SECRET_KEY` / `S3_BUCKET` in `.env`.
 - Logs: Serilog ships API logs to Elasticsearch (index `parkingapp-logs-YYYY.MM`); view/search in Kibana at `http://localhost:5601`. Console logging stays as fallback when ES is unreachable.
-- The `api` service waits for postgres (healthcheck) and applies pending EF migrations on boot, so no manual `database update` is needed. The MinIO `parkingapp` bucket is auto-created on first image upload.
-- Two hostnames matter for MinIO: inside compose the API uses `minio:9000`; phones/browsers open the stored `PublicBaseUrl` (`http://localhost:9000`). If the mobile team tests from other devices on your LAN, replace `localhost` with your machine's LAN IP in `PublicBaseUrl` and the API port accordingly.
-- Tear down: `docker compose down` (add `-v` to also wipe DB + MinIO data).
+- The `api` service waits for postgres (healthcheck) and applies pending EF migrations on boot, so no manual `database update` is needed. The bucket is never created by the app; it must exist.
+- Phones open files through presigned S3 links returned by the API.
+- Tear down: `docker compose down` (add `-v` to also wipe the database).
 
 ## Hosting the Integration Server (for the mobile team)
 
@@ -1094,7 +1100,7 @@ Any Linux VPS with Docker works (2 vCPU / 4 GB RAM is plenty for integration).
 
 ```bash
 # 1. On the server: install Docker, open ports 22/80/443
-# 2. Point DNS A records at the server: api.<domain>, files.<domain>, minio.<domain>
+# 2. Point DNS A records at the server: api.<domain>
 # 3. Clone + configure:
 git clone git@github.com:Prabiin/Parkwo.git && cd Parkwo
 cp .env.example .env && nano .env   # fill domains + secrets
@@ -1103,8 +1109,7 @@ docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
 ```
 
 - API: `https://api.<domain>` — Swagger UI docs at `https://api.<domain>/swagger`
-- Images served from `https://files.<domain>` (stored in DB URLs, openable on phones)
-- MinIO console: `https://minio.<domain>`
+- Images are served straight from S3 through short-lived presigned links in API responses
 - Caddy terminates TLS automatically (Let's Encrypt) — required, since mobile OSes reject plain-HTTP APIs.
 - This sandbox intentionally runs `ASPNETCORE_ENVIRONMENT=Development` (Swagger UI + DevCode OTP visible) so the team can integrate without buying SMS. It is **not** a production posture: rotate all secrets and set `Sms:NestSms:ApiKey` (live key) plus `Sms:NestSms:TemplateId` before any public launch.
 
@@ -1177,7 +1182,7 @@ Use the `ParkingApp.http` file or Postman:
 - [ ] Domain models: `ParkingSpace`, `ParkingZone`
 - [ ] Landlord CRUD API (`Commands/Create|Update|Delete/` + `Queries/` pattern)
 - [ ] Accept `lat`/`long` from mobile (map stays client-side)
-- [ ] Photo/video upload via MinIO presigned URLs
+- [ ] Photo/video upload via S3 presigned URLs
 - [ ] Spot QR generation (entry/exit scan)
 
 ### Phase 3 — Search & discovery (driver)

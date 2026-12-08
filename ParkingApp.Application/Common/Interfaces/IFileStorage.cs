@@ -1,25 +1,23 @@
 namespace ParkingApp.Application.Common.Interfaces;
 
-public record StoredFile(string Url, string FileName, string ContentType, long SizeInBytes);
-
-public record StoredFileContent(Stream Content, string ContentType, long SizeInBytes);
+/// <summary>
+/// A stored file. <see cref="Key"/> is what goes into the database; clients
+/// never see it directly, only the presigned link made from it by
+/// <see cref="IImageUrlResolver"/>.
+/// </summary>
+public record StoredFile(string Key, string FileName, string ContentType, long SizeInBytes);
 
 public interface IFileStorage
 {
     /// <summary>
-    /// Persists the given stream under the bucket's <paramref name="folder"/>
-    /// prefix (e.g. "facility-images", "profile-images") and returns its public URL.
+    /// Stores the stream under <paramref name="folder"/> (one of
+    /// <see cref="StorageKeys"/>) and returns its object key.
     /// </summary>
     Task<StoredFile> SaveAsync(Stream content, string fileName, string contentType, string folder, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Opens a stored object for reading by its key (e.g. "license-images/x.png").
-    /// Returns null when the object does not exist. The caller owns the stream.
+    /// Best-effort delete of a stored file, given the value kept in the database
+    /// (a key, or a full URL from older rows). No-op for a blank value.
     /// </summary>
-    Task<StoredFileContent?> OpenReadAsync(string key, CancellationToken cancellationToken = default);
-
-    /// <summary>
-    /// Best-effort delete of a previously stored URL. No-op when the URL is unknown.
-    /// </summary>
-    Task DeleteAsync(string url, CancellationToken cancellationToken = default);
+    Task DeleteAsync(string? stored, CancellationToken cancellationToken = default);
 }

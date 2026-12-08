@@ -70,12 +70,12 @@ public sealed class UpdateBannerCommandHandler(
             StoredFile stored;
             await using (var stream = image.Content)
             {
-                stored = await storage.SaveAsync(stream, image.FileName, image.ContentType, "banner-images", cancellationToken);
+                stored = await storage.SaveAsync(stream, image.FileName, image.ContentType, StorageKeys.BannerImages, cancellationToken);
             }
 
             replacedImageUrl = banner.ImageUrl;
             banner.ImageFileName = stored.FileName;
-            banner.ImageUrl = stored.Url;
+            banner.ImageUrl = stored.Key;
             banner.ImageContentType = stored.ContentType;
             banner.ImageSizeInBytes = stored.SizeInBytes;
         }

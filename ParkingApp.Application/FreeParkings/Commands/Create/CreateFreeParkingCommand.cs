@@ -11,7 +11,7 @@ namespace ParkingApp.Application.FreeParkings.Commands.Create;
 /// BackOffice-only: lists a public free parking on the rider map — fields and
 /// photos in a single multipart request, mirroring the license submission. No
 /// provider, no approval: these are Parkwo's own listings, so they go live
-/// immediately (unless created inactive). File validation, MinIO upload and
+/// immediately (unless created inactive). File validation, S3 upload and
 /// persistence all happen here, so the API tier stays thin.
 /// </summary>
 public sealed record CreateFreeParkingCommand(
@@ -64,12 +64,12 @@ public sealed class CreateFreeParkingCommandHandler(
         {
             await using var stream = image.Content;
             var stored = await storage.SaveAsync(
-                stream, image.FileName, image.ContentType, "free-parking-images", cancellationToken);
+                stream, image.FileName, image.ContentType, StorageKeys.FreeParkingImages, cancellationToken);
 
             facility.Images.Add(new FreeParkingFacilityImage
             {
                 FileName = stored.FileName,
-                Url = stored.Url,
+                Url = stored.Key,
                 ContentType = stored.ContentType,
                 SizeInBytes = stored.SizeInBytes,
                 SortOrder = sortOrder++,

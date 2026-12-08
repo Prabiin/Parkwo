@@ -84,12 +84,12 @@ public sealed class UpdateFreeParkingCommandHandler(
         {
             await using var stream = newImage.Content;
             var stored = await storage.SaveAsync(
-                stream, newImage.FileName, newImage.ContentType, "free-parking-images", cancellationToken);
+                stream, newImage.FileName, newImage.ContentType, StorageKeys.FreeParkingImages, cancellationToken);
 
             facility.Images.Add(new FreeParkingFacilityImage
             {
                 FileName = stored.FileName,
-                Url = stored.Url,
+                Url = stored.Key,
                 ContentType = stored.ContentType,
                 SizeInBytes = stored.SizeInBytes,
                 SortOrder = sortOrder++,

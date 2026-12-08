@@ -23,7 +23,7 @@ public sealed record LicenseFileUpload(
 
 /// <summary>
 /// Submits (or resubmits after rejection) the rider's driving license.
-/// Carries the raw multipart form: parsing, file validation, MinIO upload
+/// Carries the raw multipart form: parsing, file validation, S3 upload
 /// and persistence all happen in the handler, keeping the API tier thin.
 /// </summary>
 public sealed record CreateDrivingLicenseCommand(
@@ -89,12 +89,12 @@ public sealed class CreateDrivingLicenseCommandHandler(
         await using var frontStream = request.Front.Content;
         var storedFront = await storage.SaveAsync(
             frontStream, request.Front.FileName, request.Front.ContentType,
-            "license-images", cancellationToken);
+            StorageKeys.LicenseImages, cancellationToken);
 
         await using var backStream = request.Back.Content;
         var storedBack = await storage.SaveAsync(
             backStream, request.Back.FileName, request.Back.ContentType,
-            "license-images", cancellationToken);
+            StorageKeys.LicenseImages, cancellationToken);
 
         if (existing is not null)
         {
@@ -104,8 +104,8 @@ public sealed class CreateDrivingLicenseCommandHandler(
             existing.Resubmit(
                 normalizedNumber,
                 categories,
-                storedFront.Url,
-                storedBack.Url,
+                storedFront.Key,
+                storedBack.Key,
                 expiryDate);
 
             notifications.ToUser(userId.Value, NotificationMessages.LicenseSubmitted(existing));
@@ -121,8 +121,8 @@ public sealed class CreateDrivingLicenseCommandHandler(
             userId.Value,
             normalizedNumber,
             categories,
-            storedFront.Url,
-            storedBack.Url,
+            storedFront.Key,
+            storedBack.Key,
             expiryDate);
 
         context.DrivingLicenses.Add(license);
