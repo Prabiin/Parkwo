@@ -42,6 +42,7 @@ public class BackOfficeMenuConfiguration : IEntityTypeConfiguration<BackOfficeMe
     private static readonly Guid MenuSettingsId = new("84e39e05-07bd-4c3e-8c84-c9fa3f80bb1a");
 
     // Settings sub-pages.
+    private static readonly Guid MenuParkingChargeRulesId = new("1d9b4e27-6a5c-4f83-b0e2-7c4a9d6f3e15");
     private static readonly Guid MenuDefaultValuesId = new("3f6a1c52-8d47-4e1b-9a63-2c5e7b9d0f14");
     private static readonly Guid MenuRateCalculatorId = new("6b2e9d71-4c08-4f35-b1a7-8e3d5f2c6a90");
     private static readonly Guid MenuJobStatusId = new("a4c7e2f9-1b36-4d58-8e0a-5f9b3c6d2e71");
@@ -282,9 +283,10 @@ public class BackOfficeMenuConfiguration : IEntityTypeConfiguration<BackOfficeMe
             Seed(MenuComplaintsId, "Complaints", "Complaints", "/complaints", "flag", 13),
             Seed(MenuAuditLogId, "AuditLog", "Audit Log", "/audit-log", "history", 14),
             Seed(MenuSettingsId, "Settings", "Settings", null, "settings", 15),
-            Seed(MenuDefaultValuesId, "DefaultValues", "Default Values", "/settings/default-values", "tune", 1, MenuSettingsId),
+            Seed(MenuParkingChargeRulesId, "ParkingChargeRules", "Parking Charge Rules", "/settings/parking-charge-rules", "price", 1, MenuSettingsId),
+            Seed(MenuDefaultValuesId, "DefaultValues", "Default Values", "/settings/default-values", "tune", 3, MenuSettingsId),
             Seed(MenuRateCalculatorId, "RateCalculator", "Rate Calculator", "/settings/rate-calculator", "calculate", 2, MenuSettingsId),
-            Seed(MenuJobStatusId, "JobStatus", "Job Status", "/settings/jobs", "schedule", 3, MenuSettingsId),
+            Seed(MenuJobStatusId, "JobStatus", "Job Status", "/settings/jobs", "schedule", 4, MenuSettingsId),
             Seed(MenuNotificationsId, "Notifications", "Notifications", "/notifications", "notification", 16),
             Seed(MenuSmsOtpId, "SmsOtp", "SMS / OTP", "/sms-otp", "sms", 17),
             Seed(MenuOrganizationsId, "Organizations", "Organizations", "/organizations", "organization", 18));

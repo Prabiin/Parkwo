@@ -99,6 +99,11 @@ public class BackOfficeMenuActionConfiguration : IEntityTypeConfiguration<BackOf
     // roles that could view or edit Settings keep the same access there.
     private static readonly Guid ActionRateCalculatorViewId = new("c2d8f4a6-7e19-4b53-9f0c-1a6e8d3b5c27");
     private static readonly Guid ActionJobStatusViewId = new("e5f3b7c1-9a24-4d76-b8e5-3c1a7f6d9b02");
+    private static readonly Guid ActionChargeRulesListId = new("2a7c5e91-3b48-4d06-9f1e-8c6b4a2d7e30");
+    private static readonly Guid ActionChargeRulesViewId = new("3b8d6fa2-4c59-4e17-a02f-9d7c5b3e8f41");
+    private static readonly Guid ActionChargeRulesAddId = new("4c9e70b3-5d6a-4f28-b13a-ae8d6c4f9052");
+    private static readonly Guid ActionChargeRulesEditId = new("5daf81c4-6e7b-4039-824b-bf9e7d50a163");
+    private static readonly Guid ActionChargeRulesDeleteId = new("6eb092d5-7f8c-414a-935c-c0af8e61b274");
 
     // BackOffice notification campaigns (broadcast, including promotions).
     private static readonly Guid ActionNotificationsListId = new("c8a4e1d2-5f0b-4c37-9b6e-3d1a7f2c8e94");
@@ -716,6 +721,11 @@ public class BackOfficeMenuActionConfiguration : IEntityTypeConfiguration<BackOf
             Seed(ActionSettingsEditId, "DefaultValues", "Edit", "Change and Reset Default Values"),
             Seed(ActionRateCalculatorViewId, "RateCalculator", "View", "Use Rate Calculator"),
             Seed(ActionJobStatusViewId, "JobStatus", "View", "View Background Job Status"),
+            Seed(ActionChargeRulesListId, "ParkingChargeRules", "List", "List Parking Charge Rules"),
+            Seed(ActionChargeRulesViewId, "ParkingChargeRules", "View", "View and Preview Parking Charge Rules"),
+            Seed(ActionChargeRulesAddId, "ParkingChargeRules", "Add", "Add Parking Charge Rules"),
+            Seed(ActionChargeRulesEditId, "ParkingChargeRules", "Edit", "Edit Parking Charge Rules"),
+            Seed(ActionChargeRulesDeleteId, "ParkingChargeRules", "Delete", "Delete Parking Charge Rules"),
             Seed(ActionNotificationsListId, "Notifications", "List", "List Notification Campaigns"),
             Seed(ActionNotificationsViewId, "Notifications", "View", "View Notification Campaign"),
             Seed(ActionNotificationsAddId, "Notifications", "Add", "Create and Send Notification Campaigns"),

@@ -1,4 +1,6 @@
+using System.ComponentModel;
 using FluentValidation;
+using ParkingApp.Application.Common.Models;
 using ParkingApp.Application.Common;
 using ParkingApp.Application.Common.Cqrs;
 
@@ -8,12 +10,15 @@ namespace ParkingApp.Application.Settings;
 public enum RateKnownAmount
 {
     /// <summary>The price the owner sets, which is what the rider pays.</summary>
+    [Description("Owner's set price (what the rider pays)")]
     OwnerPrice = 1,
 
     /// <summary>What the owner should end up with.</summary>
+    [Description("What the owner receives")]
     OwnerReceives = 2,
 
     /// <summary>What Parkwo should end up with.</summary>
+    [Description("What Parkwo receives")]
     ParkwoReceives = 3
 }
 
@@ -21,16 +26,20 @@ public enum RateKnownAmount
 public enum RateTaxBase
 {
     /// <summary>On the whole price; comes out of the owner's share.</summary>
+    [Description("Whole price (paid from the owner's share)")]
     Price = 1,
 
     /// <summary>On Parkwo's cut only; comes out of Parkwo's share.</summary>
+    [Description("Parkwo's cut only (paid from Parkwo's share)")]
     ParkwoCut = 2
 }
 
 /// <summary>Who absorbs the payment gateway's percentage.</summary>
 public enum RateGatewayPaidBy
 {
+    [Description("Owner")]
     Owner = 1,
+    [Description("Parkwo")]
     Parkwo = 2
 }
 
@@ -91,9 +100,12 @@ public sealed class CalculateRateQueryValidator : AbstractValidator<CalculateRat
 {
     public CalculateRateQueryValidator()
     {
-        RuleFor(x => x.Known).IsInEnum();
-        RuleFor(x => x.TaxBase).IsInEnum();
-        RuleFor(x => x.GatewayPaidBy).IsInEnum();
+        RuleFor(x => x.Known).IsInEnum()
+            .WithMessage("known must be 1 (owner's set price), 2 (what the owner receives) or 3 (what Parkwo receives).");
+        RuleFor(x => x.TaxBase).IsInEnum()
+            .WithMessage("taxBase must be 1 (whole price) or 2 (Parkwo's cut only).");
+        RuleFor(x => x.GatewayPaidBy).IsInEnum()
+            .WithMessage("gatewayPaidBy must be 1 (owner) or 2 (Parkwo).");
         RuleFor(x => x.Amount).InclusiveBetween(0, 10_000_000);
         RuleFor(x => x.GatewayPercent).InclusiveBetween(0, 100);
         RuleFor(x => x.TaxPercent).InclusiveBetween(0, 100);
@@ -237,4 +249,26 @@ public static class RateMath
             ];
         }
     }
+}
+
+/// <summary>Dropdown options and starting values for the rate calculator screen.</summary>
+public sealed record RateCalculatorInitResponse(
+    IReadOnlyList<ListModel<RateKnownAmount>> KnownAmounts,
+    IReadOnlyList<ListModel<RateTaxBase>> TaxBases,
+    IReadOnlyList<ListModel<RateGatewayPaidBy>> GatewayPaidBy,
+    decimal ParkwoFlatFeeNpr);
+
+public sealed record GetRateCalculatorInitQuery : IRequestResult<GetRateCalculatorInitQuery, RateCalculatorInitResponse>;
+
+public sealed class GetRateCalculatorInitQueryHandler(SystemSettingsSnapshot settings)
+    : IRequestResultHandler<GetRateCalculatorInitQuery, RateCalculatorInitResponse>
+{
+    public Task<Result<RateCalculatorInitResponse>> Handle(
+        GetRateCalculatorInitQuery request,
+        CancellationToken cancellationToken = default)
+        => Task.FromResult(Result<RateCalculatorInitResponse>.Success(new RateCalculatorInitResponse(
+            ListModel<RateKnownAmount>.FromEnum(),
+            ListModel<RateTaxBase>.FromEnum(),
+            ListModel<RateGatewayPaidBy>.FromEnum(),
+            settings.PlatformFlatFeeNpr)));
 }

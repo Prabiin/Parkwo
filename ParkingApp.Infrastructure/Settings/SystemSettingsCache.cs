@@ -47,8 +47,18 @@ public sealed class SystemSettingsRefresher(
     public override async Task StartAsync(CancellationToken cancellationToken)
     {
         // Load before the app takes traffic, so the first requests already see
-        // saved values rather than the defaults.
-        await TryRefreshAsync(cancellationToken);
+        // saved values rather than the defaults. Capped, so a database that is
+        // down or slow never holds up start-up; the timer keeps retrying.
+        using var startup = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        startup.CancelAfter(TimeSpan.FromSeconds(5));
+        try
+        {
+            await TryRefreshAsync(startup.Token);
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            logger.LogWarning("Settings did not load within 5 seconds at start-up; using defaults until the next reload.");
+        }
         await base.StartAsync(cancellationToken);
     }
 

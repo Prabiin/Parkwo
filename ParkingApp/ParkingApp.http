@@ -408,3 +408,45 @@ Content-Type: application/json
 ### Background job status
 GET {{ParkingApp_HostAddress}}/backoffice/settings/jobs
 Authorization: Bearer paste-backoffice-token-here
+
+### Rate calculator dropdown options
+GET {{ParkingApp_HostAddress}}/backoffice/settings/rate-calculator/init
+Authorization: Bearer paste-backoffice-token-here
+
+### Parking charge rules: init (vehicle types, presets) — preview: not used by operations yet
+GET {{ParkingApp_HostAddress}}/backoffice/settings/parking-charge-rules/init
+Authorization: Bearer paste-backoffice-token-here
+
+### Parking charge rules: facility picker
+GET {{ParkingApp_HostAddress}}/backoffice/settings/parking-charge-rules/facilities?search=
+Authorization: Bearer paste-backoffice-token-here
+
+### Parking charge rules: list
+GET {{ParkingApp_HostAddress}}/backoffice/settings/parking-charge-rules?page=1&pageSize=20
+Authorization: Bearer paste-backoffice-token-here
+
+### Parking charge rules: create (four-wheeler board: 30→50, 60→80, 90→120, 120→150, then 50 per started hour)
+POST {{ParkingApp_HostAddress}}/backoffice/settings/parking-charge-rules
+Authorization: Bearer paste-backoffice-token-here
+Content-Type: application/json
+
+{
+  "facilityId": "00000000-0000-0000-0000-000000000000",
+  "vehicleType": 2,
+  "isActive": true,
+  "slabs": [ { "upToMinutes": 30, "priceNpr": 50 }, { "upToMinutes": 60, "priceNpr": 80 }, { "upToMinutes": 90, "priceNpr": 120 }, { "upToMinutes": 120, "priceNpr": 150 } ],
+  "extraEveryMinutes": 60,
+  "extraPriceNpr": 50
+}
+
+### Parking charge rules: preview prices without saving
+POST {{ParkingApp_HostAddress}}/backoffice/settings/parking-charge-rules/quote
+Authorization: Bearer paste-backoffice-token-here
+Content-Type: application/json
+
+{
+  "slabs": [ { "upToMinutes": 30, "priceNpr": 50 }, { "upToMinutes": 60, "priceNpr": 80 }, { "upToMinutes": 90, "priceNpr": 120 }, { "upToMinutes": 120, "priceNpr": 150 } ],
+  "extraEveryMinutes": 60,
+  "extraPriceNpr": 50,
+  "durationMinutes": 130
+}

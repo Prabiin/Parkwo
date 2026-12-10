@@ -4,6 +4,12 @@ A peer-to-peer parking marketplace API where users find parking spaces and land 
 
 ## Change Log
 
+### 2026-12-10 (2) — Parking charge rule APIs (preview), rate calculator init
+
+- **Parking charge rules**, the first page under Settings: one rule per facility and vehicle type. Price slabs ("up to 30 min: NPR 50") plus an optional charge for every started block after the last slab ("then NPR 50 per started hour"). Routes under `/backoffice/settings/parking-charge-rules`: `init` (vehicle types, presets), `facilities` (picker), list, get, create, update, delete, and `quote` (prices an unsaved rule for a live preview). Client users only see their own provider's facilities. Permissions `ParkingChargeRules` List/View/Add/Edit/Delete. Migration `AddParkingChargeRules`. **Preview only:** bookings, walk-ins and the gate still charge the flat per-hour price.
+- **Rate calculator** gains `GET /backoffice/settings/rate-calculator/init` for its dropdowns, and clearer messages for out-of-range options.
+- The Settings routes now use named handlers, so Swagger lists them all under BackOfficeSettingsApi. The settings cache's start-up load is capped at 5 seconds, so a slow database can't hold up start-up.
+
 ### 2026-12-10 — BackOffice Settings APIs (preview: not used by operations yet)
 
 - **Settings menu** is now a parent with **Default Values**, **Rate Calculator** and **Job Status**. The old Settings View/Edit permissions became Default Values View/Edit, so existing roles keep their access; Rate Calculator View and Job Status View are new. Migration `AddSettingsAndJobRuns` adds the `SystemSettings` and `JobRuns` tables.

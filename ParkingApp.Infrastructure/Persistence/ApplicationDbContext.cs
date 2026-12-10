@@ -39,6 +39,8 @@ public class ApplicationDbContext : DbContext, IApplicationDbContext
     public DbSet<WithdrawalRequest> WithdrawalRequests => Set<WithdrawalRequest>();
     public DbSet<SystemSetting> SystemSettings => Set<SystemSetting>();
     public DbSet<JobRun> JobRuns => Set<JobRun>();
+    public DbSet<ParkingChargeRule> ParkingChargeRules => Set<ParkingChargeRule>();
+    public DbSet<ParkingChargeSlab> ParkingChargeSlabs => Set<ParkingChargeSlab>();
     public DbSet<Banner> Banners => Set<Banner>();
     public DbSet<PushDevice> PushDevices => Set<PushDevice>();
     public DbSet<Notification> Notifications => Set<Notification>();

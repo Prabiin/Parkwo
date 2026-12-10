@@ -360,13 +360,24 @@ namespace ParkingApp.Infrastructure.Persistence.Migrations
                         },
                         new
                         {
+                            Id = new Guid("1d9b4e27-6a5c-4f83-b0e2-7c4a9d6f3e15"),
+                            CreatedAtUtc = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Icon = "price",
+                            Key = "ParkingChargeRules",
+                            ParentMenuId = new Guid("84e39e05-07bd-4c3e-8c84-c9fa3f80bb1a"),
+                            Route = "/settings/parking-charge-rules",
+                            SortOrder = 1,
+                            Title = "Parking Charge Rules"
+                        },
+                        new
+                        {
                             Id = new Guid("3f6a1c52-8d47-4e1b-9a63-2c5e7b9d0f14"),
                             CreatedAtUtc = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             Icon = "tune",
                             Key = "DefaultValues",
                             ParentMenuId = new Guid("84e39e05-07bd-4c3e-8c84-c9fa3f80bb1a"),
                             Route = "/settings/default-values",
-                            SortOrder = 1,
+                            SortOrder = 3,
                             Title = "Default Values"
                         },
                         new
@@ -388,7 +399,7 @@ namespace ParkingApp.Infrastructure.Persistence.Migrations
                             Key = "JobStatus",
                             ParentMenuId = new Guid("84e39e05-07bd-4c3e-8c84-c9fa3f80bb1a"),
                             Route = "/settings/jobs",
-                            SortOrder = 3,
+                            SortOrder = 4,
                             Title = "Job Status"
                         },
                         new
@@ -1116,6 +1127,51 @@ namespace ParkingApp.Infrastructure.Persistence.Migrations
                             DisplayName = "View Background Job Status",
                             IsActive = true,
                             MenuKey = "JobStatus"
+                        },
+                        new
+                        {
+                            Id = new Guid("2a7c5e91-3b48-4d06-9f1e-8c6b4a2d7e30"),
+                            ActionKey = "List",
+                            CreatedAtUtc = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DisplayName = "List Parking Charge Rules",
+                            IsActive = true,
+                            MenuKey = "ParkingChargeRules"
+                        },
+                        new
+                        {
+                            Id = new Guid("3b8d6fa2-4c59-4e17-a02f-9d7c5b3e8f41"),
+                            ActionKey = "View",
+                            CreatedAtUtc = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DisplayName = "View and Preview Parking Charge Rules",
+                            IsActive = true,
+                            MenuKey = "ParkingChargeRules"
+                        },
+                        new
+                        {
+                            Id = new Guid("4c9e70b3-5d6a-4f28-b13a-ae8d6c4f9052"),
+                            ActionKey = "Add",
+                            CreatedAtUtc = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DisplayName = "Add Parking Charge Rules",
+                            IsActive = true,
+                            MenuKey = "ParkingChargeRules"
+                        },
+                        new
+                        {
+                            Id = new Guid("5daf81c4-6e7b-4039-824b-bf9e7d50a163"),
+                            ActionKey = "Edit",
+                            CreatedAtUtc = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DisplayName = "Edit Parking Charge Rules",
+                            IsActive = true,
+                            MenuKey = "ParkingChargeRules"
+                        },
+                        new
+                        {
+                            Id = new Guid("6eb092d5-7f8c-414a-935c-c0af8e61b274"),
+                            ActionKey = "Delete",
+                            CreatedAtUtc = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DisplayName = "Delete Parking Charge Rules",
+                            IsActive = true,
+                            MenuKey = "ParkingChargeRules"
                         },
                         new
                         {
@@ -2308,6 +2364,72 @@ namespace ParkingApp.Infrastructure.Persistence.Migrations
                     b.ToTable("OverstayPayments", (string)null);
                 });
 
+            modelBuilder.Entity("ParkingApp.Domain.ParkingChargeRule", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<int?>("ExtraEveryMinutes")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal?>("ExtraPriceNpr")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)");
+
+                    b.Property<Guid>("FacilityId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTimeOffset?>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("VehicleType")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FacilityId", "VehicleType")
+                        .IsUnique();
+
+                    b.ToTable("ParkingChargeRules", (string)null);
+                });
+
+            modelBuilder.Entity("ParkingApp.Domain.ParkingChargeSlab", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("PriceNpr")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)");
+
+                    b.Property<Guid>("RuleId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("UpToMinutes")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RuleId", "UpToMinutes")
+                        .IsUnique();
+
+                    b.ToTable("ParkingChargeSlabs", (string)null);
+                });
+
             modelBuilder.Entity("ParkingApp.Domain.ParkingFacility", b =>
                 {
                     b.Property<Guid>("Id")
@@ -3414,6 +3536,26 @@ namespace ParkingApp.Infrastructure.Persistence.Migrations
                     b.Navigation("Booking");
                 });
 
+            modelBuilder.Entity("ParkingApp.Domain.ParkingChargeRule", b =>
+                {
+                    b.HasOne("ParkingApp.Domain.ParkingFacility", "Facility")
+                        .WithMany()
+                        .HasForeignKey("FacilityId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Facility");
+                });
+
+            modelBuilder.Entity("ParkingApp.Domain.ParkingChargeSlab", b =>
+                {
+                    b.HasOne("ParkingApp.Domain.ParkingChargeRule", null)
+                        .WithMany("Slabs")
+                        .HasForeignKey("RuleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("ParkingApp.Domain.ParkingFacility", b =>
                 {
                     b.HasOne("ParkingApp.Domain.ParkingProvider", "Provider")
@@ -3629,6 +3771,11 @@ namespace ParkingApp.Infrastructure.Persistence.Migrations
                     b.Navigation("Members");
 
                     b.Navigation("ParkingProvider");
+                });
+
+            modelBuilder.Entity("ParkingApp.Domain.ParkingChargeRule", b =>
+                {
+                    b.Navigation("Slabs");
                 });
 
             modelBuilder.Entity("ParkingApp.Domain.ParkingFacility", b =>

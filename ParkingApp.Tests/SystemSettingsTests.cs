@@ -131,3 +131,48 @@ public class RateCalculatorTests
         Assert.Equal(422, result.StatusCode);
     }
 }
+
+public class ParkingChargeCalculatorTests
+{
+    // The real four-wheeler board: <30 min 50, up to 1 h 80, up to 1 h 30 120,
+    // up to 2 h 150, then 50 for each started hour.
+    private static readonly ChargeSlabDto[] FourWheeler = [new(30, 50), new(60, 80), new(90, 120), new(120, 150)];
+
+    [Theory]
+    [InlineData(1, 50)]
+    [InlineData(29, 50)]
+    [InlineData(30, 50)]
+    [InlineData(31, 80)]
+    [InlineData(60, 80)]
+    [InlineData(61, 120)]
+    [InlineData(90, 120)]
+    [InlineData(105, 150)]
+    [InlineData(120, 150)]
+    [InlineData(121, 200)]
+    [InlineData(180, 200)]
+    [InlineData(181, 250)]
+    [InlineData(0, 50)]
+    public void Prices_a_stay_by_slab_then_per_started_extra_block(int minutes, decimal expected)
+        => Assert.Equal(expected, ParkingChargeCalculator.Price(FourWheeler, 60, 50, minutes));
+
+    [Fact]
+    public void Without_an_extra_charge_the_last_slab_is_the_cap()
+        => Assert.Equal(150m, ParkingChargeCalculator.Price(FourWheeler, null, null, 600));
+
+    [Fact]
+    public void Describes_the_rule_in_words()
+        => Assert.Equal(
+            "Up to 30 min: NPR 50 · Up to 1 h: NPR 80 · Up to 1 h 30 min: NPR 120 · Up to 2 h: NPR 150 · then NPR 50 per started 1 h",
+            ParkingChargeCalculator.Describe(FourWheeler, 60, 50));
+
+    [Fact]
+    public void Rejects_a_rule_where_a_longer_stay_costs_less()
+    {
+        var result = new SaveParkingChargeRuleCommandValidator().Validate(new SaveParkingChargeRuleCommand(
+            null, Guid.NewGuid(), ParkingApp.Domain.Common.Enums.VehicleTypeEnum.FourWheeler, true,
+            [new(30, 80), new(60, 50)], 60, null));
+
+        Assert.Contains(result.Errors, e => e.ErrorMessage.Contains("cannot cost less"));
+        Assert.Contains(result.Errors, e => e.ErrorMessage.Contains("extra price"));
+    }
+}

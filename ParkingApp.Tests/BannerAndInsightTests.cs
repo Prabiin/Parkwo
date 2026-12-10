@@ -69,6 +69,11 @@ public class BannerAndInsightTests
     [InlineData("DefaultValues", "Edit")]
     [InlineData("RateCalculator", "View")]
     [InlineData("JobStatus", "View")]
+    [InlineData("ParkingChargeRules", "List")]
+    [InlineData("ParkingChargeRules", "View")]
+    [InlineData("ParkingChargeRules", "Add")]
+    [InlineData("ParkingChargeRules", "Edit")]
+    [InlineData("ParkingChargeRules", "Delete")]
     public void Every_permission_an_endpoint_demands_is_seeded(string menuKey, string actionKey)
     {
         var actions = SeedOf<BackOfficeMenuAction>();

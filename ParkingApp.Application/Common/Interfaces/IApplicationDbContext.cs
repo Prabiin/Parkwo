@@ -32,6 +32,8 @@ public interface IApplicationDbContext
     DbSet<WithdrawalRequest> WithdrawalRequests { get; }
     DbSet<SystemSetting> SystemSettings { get; }
     DbSet<JobRun> JobRuns { get; }
+    DbSet<ParkingChargeRule> ParkingChargeRules { get; }
+    DbSet<ParkingChargeSlab> ParkingChargeSlabs { get; }
     DbSet<Banner> Banners { get; }
     DbSet<PushDevice> PushDevices { get; }
     DbSet<Notification> Notifications { get; }
