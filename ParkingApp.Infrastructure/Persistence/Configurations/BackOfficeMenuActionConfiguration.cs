@@ -66,8 +66,8 @@ public class BackOfficeMenuActionConfiguration : IEntityTypeConfiguration<BackOf
     private static readonly Guid ActionWithdrawalsViewId = new("985d26f7-3429-4044-9f23-8c2247dc5ffa");
     private static readonly Guid ActionWithdrawalsEditId = new("b90e1adb-f38a-4302-9206-caff14fc11a4");
 
-    // Insight, content and operations menus. Promotions, Complaints and
-    // Settings are placeholders until their pages are built.
+    // Insight, content and operations menus. Promotions and Complaints are
+    // placeholders until their pages are built.
     private static readonly Guid ActionBookingsListId = new("43dacf58-58ea-44e8-bd0b-e09f484478ab");
     private static readonly Guid ActionBookingsViewId = new("25827daa-23b5-4ce3-9cc6-ef84c33d7cc2");
     private static readonly Guid ActionPaymentsListId = new("8e70e6ae-bb54-4351-893c-b23780c8ac2d");
@@ -94,6 +94,11 @@ public class BackOfficeMenuActionConfiguration : IEntityTypeConfiguration<BackOf
     private static readonly Guid ActionAuditLogViewId = new("b8ea1b86-d2cc-4f7f-9128-a2330348b974");
     private static readonly Guid ActionSettingsViewId = new("63e993c1-a36a-4ad9-a083-502417a38f2a");
     private static readonly Guid ActionSettingsEditId = new("79cf45f4-97f7-4ce4-a97e-020bc299ad98");
+
+    // Settings sub-pages. The two ids above now belong to Default Values, so
+    // roles that could view or edit Settings keep the same access there.
+    private static readonly Guid ActionRateCalculatorViewId = new("c2d8f4a6-7e19-4b53-9f0c-1a6e8d3b5c27");
+    private static readonly Guid ActionJobStatusViewId = new("e5f3b7c1-9a24-4d76-b8e5-3c1a7f6d9b02");
 
     // BackOffice notification campaigns (broadcast, including promotions).
     private static readonly Guid ActionNotificationsListId = new("c8a4e1d2-5f0b-4c37-9b6e-3d1a7f2c8e94");
@@ -707,8 +712,10 @@ public class BackOfficeMenuActionConfiguration : IEntityTypeConfiguration<BackOf
             Seed(ActionComplaintsEditId, "Complaints", "Edit", "Respond to and Resolve Complaints"),
             Seed(ActionAuditLogListId, "AuditLog", "List", "List Audit Log"),
             Seed(ActionAuditLogViewId, "AuditLog", "View", "View Audit Log Entry"),
-            Seed(ActionSettingsViewId, "Settings", "View", "View Settings"),
-            Seed(ActionSettingsEditId, "Settings", "Edit", "Edit Settings"),
+            Seed(ActionSettingsViewId, "DefaultValues", "View", "View Default Values"),
+            Seed(ActionSettingsEditId, "DefaultValues", "Edit", "Change and Reset Default Values"),
+            Seed(ActionRateCalculatorViewId, "RateCalculator", "View", "Use Rate Calculator"),
+            Seed(ActionJobStatusViewId, "JobStatus", "View", "View Background Job Status"),
             Seed(ActionNotificationsListId, "Notifications", "List", "List Notification Campaigns"),
             Seed(ActionNotificationsViewId, "Notifications", "View", "View Notification Campaign"),
             Seed(ActionNotificationsAddId, "Notifications", "Add", "Create and Send Notification Campaigns"),

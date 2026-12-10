@@ -65,7 +65,10 @@ public class BannerAndInsightTests
     [InlineData("AuditLog", "View")]
     [InlineData("Promotions", "List")]
     [InlineData("Complaints", "List")]
-    [InlineData("Settings", "View")]
+    [InlineData("DefaultValues", "View")]
+    [InlineData("DefaultValues", "Edit")]
+    [InlineData("RateCalculator", "View")]
+    [InlineData("JobStatus", "View")]
     public void Every_permission_an_endpoint_demands_is_seeded(string menuKey, string actionKey)
     {
         var actions = SeedOf<BackOfficeMenuAction>();

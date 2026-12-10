@@ -23,6 +23,8 @@ using ParkingApp.Infrastructure.Notifications;
 using ParkingApp.Infrastructure.Payments;
 using ParkingApp.Infrastructure.Persistence;
 using ParkingApp.Infrastructure.Sms;
+using ParkingApp.Infrastructure.Settings;
+using ParkingApp.Application.Settings;
 
 namespace ParkingApp.Infrastructure;
 
@@ -172,6 +174,17 @@ public static class DependencyInjection
         // Owner withdrawals: holding days, minimum withdrawal, transfer fee.
         // Optional section with defaults; override with Payouts__*.
         services.Configure<PayoutSettings>(configuration.GetSection(PayoutSettings.SectionName));
+
+        // BackOffice Settings (Default values, Rate calculator, Job status).
+        // Stored in the SystemSettings table with code defaults and cached per
+        // process. Not wired into operations yet: bookings, gate, payouts and
+        // uploads still read the configuration sections above until the
+        // BackOffice screens are finished and the switch-over is tested.
+        services.AddSingleton<SystemSettingsCache>();
+        services.AddSingleton<ISystemSettings>(sp => sp.GetRequiredService<SystemSettingsCache>());
+        services.AddHostedService<SystemSettingsRefresher>();
+        services.AddScoped(sp => sp.GetRequiredService<ISystemSettings>().Current);
+        services.AddSingleton<IJobRunRecorder, JobRunRecorder>();
 
         // How approved withdrawals reach the bank. Manual for now: finance
         // transfers in the bank portal and marks the request Paid in BackOffice.

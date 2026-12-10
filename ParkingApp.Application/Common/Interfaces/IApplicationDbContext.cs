@@ -30,6 +30,8 @@ public interface IApplicationDbContext
     DbSet<OverstayPayment> OverstayPayments { get; }
     DbSet<SavedParking> SavedParkings { get; }
     DbSet<WithdrawalRequest> WithdrawalRequests { get; }
+    DbSet<SystemSetting> SystemSettings { get; }
+    DbSet<JobRun> JobRuns { get; }
     DbSet<Banner> Banners { get; }
     DbSet<PushDevice> PushDevices { get; }
     DbSet<Notification> Notifications { get; }

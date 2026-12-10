@@ -4,6 +4,13 @@ A peer-to-peer parking marketplace API where users find parking spaces and land 
 
 ## Change Log
 
+### 2026-12-10 — BackOffice Settings APIs (preview: not used by operations yet)
+
+- **Settings menu** is now a parent with **Default Values**, **Rate Calculator** and **Job Status**. The old Settings View/Edit permissions became Default Values View/Edit, so existing roles keep their access; Rate Calculator View and Job Status View are new. Migration `AddSettingsAndJobRuns` adds the `SystemSettings` and `JobRuns` tables.
+- **Default values CRUD:** `GET/PUT /backoffice/settings/default-values`, `DELETE /backoffice/settings/default-values/{key}` (reset to default). It covers Parkwo's bank account, prices per hour, payment holds, booking limits, gate grace periods, payout rules, area per vehicle, upload limits, near-me radius, OTP limits and the flat platform fee. Values are validated, audit-logged and cached per process. **Preview only:** bookings, gate, payouts, uploads and OTP still read their configuration (`ParkwoPricing__*`, `Pass__*`, `Payouts__*` and so on). The responses say so (`appliesToOperations: false`). The switch-over comes once the BackOffice screens are done and tested.
+- **Rate calculator:** `POST /backoffice/settings/rate-calculator/calculate` splits a price into gateway fee, tax, Parkwo's cut and the owner's share. It starts from any one of the price, the owner's share or Parkwo's share, and returns per-rupee effects, break-even prices and chart points. Nothing is saved.
+- **Job status:** `GET /backoffice/settings/jobs`, read-only. Each background job now records its schedule and every run (the `JobRuns` table). Schedules and reminder timings stay in `Jobs__*` env vars.
+
 ### 2026-12-08 — File storage on Amazon S3 with presigned links
 
 - Files stay in the **same S3 bucket** with the same keys and credentials. The storage client is now the AWS SDK (`AWSSDK.S3`), and the open `/{bucket}/{key}` pass-through route is removed, so the bucket no longer needs to be publicly readable.

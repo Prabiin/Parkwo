@@ -383,3 +383,28 @@ GET {{ParkingApp_HostAddress}}/facilities/paste-facility-id-here/reviews
 Authorization: Bearer paste-app-token-here
 
 ###
+### BackOffice Settings: default values (grouped, with defaults and who changed them)
+GET {{ParkingApp_HostAddress}}/backoffice/settings/default-values
+Authorization: Bearer paste-backoffice-token-here
+
+### Change one or more default values (all or nothing; untouched values stay on their default) — preview: not used by operations yet
+PUT {{ParkingApp_HostAddress}}/backoffice/settings/default-values
+Authorization: Bearer paste-backoffice-token-here
+Content-Type: application/json
+
+{ "values": [ { "key": "Payout.MinimumWithdrawalNpr", "value": "1000" } ] }
+
+### Reset one default value
+DELETE {{ParkingApp_HostAddress}}/backoffice/settings/default-values/Payout.MinimumWithdrawalNpr
+Authorization: Bearer paste-backoffice-token-here
+
+### Rate calculator (known: 1=owner price, 2=owner receives, 3=Parkwo receives; taxBase: 1=price, 2=Parkwo cut; gatewayPaidBy: 1=owner, 2=Parkwo)
+POST {{ParkingApp_HostAddress}}/backoffice/settings/rate-calculator/calculate
+Authorization: Bearer paste-backoffice-token-here
+Content-Type: application/json
+
+{ "known": 1, "amount": 100, "gatewayPercent": 2, "taxPercent": 13, "taxBase": 1, "gatewayPaidBy": 1, "parkwoPercent": 10 }
+
+### Background job status
+GET {{ParkingApp_HostAddress}}/backoffice/settings/jobs
+Authorization: Bearer paste-backoffice-token-here

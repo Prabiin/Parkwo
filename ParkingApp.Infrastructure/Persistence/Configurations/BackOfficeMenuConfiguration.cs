@@ -27,8 +27,8 @@ public class BackOfficeMenuConfiguration : IEntityTypeConfiguration<BackOfficeMe
     // Owner withdrawals (payout review queue)
     private static readonly Guid MenuWithdrawalsId = new("12378130-695c-41ed-a7fd-21a29159b96b");
 
-    // Insight, content and operations menus. Promotions, Complaints and
-    // Settings are placeholders: the menu and its permissions exist so roles
+    // Insight, content and operations menus. Promotions and Complaints are
+    // placeholders: the menu and its permissions exist so roles
     // can be prepared, but the pages behind them are not built yet.
     private static readonly Guid MenuBookingsId = new("87b613b4-20c9-4d76-b134-94cf3b6eb3fa");
     private static readonly Guid MenuTransactionsId = new("f35c0f34-4fea-49fd-9373-e1127118e69d");
@@ -40,6 +40,11 @@ public class BackOfficeMenuConfiguration : IEntityTypeConfiguration<BackOfficeMe
     private static readonly Guid MenuComplaintsId = new("cd69a848-e120-4145-97f5-82d2fb2735e7");
     private static readonly Guid MenuAuditLogId = new("5534962f-7844-4782-9a99-ff28787aacd8");
     private static readonly Guid MenuSettingsId = new("84e39e05-07bd-4c3e-8c84-c9fa3f80bb1a");
+
+    // Settings sub-pages.
+    private static readonly Guid MenuDefaultValuesId = new("3f6a1c52-8d47-4e1b-9a63-2c5e7b9d0f14");
+    private static readonly Guid MenuRateCalculatorId = new("6b2e9d71-4c08-4f35-b1a7-8e3d5f2c6a90");
+    private static readonly Guid MenuJobStatusId = new("a4c7e2f9-1b36-4d58-8e0a-5f9b3c6d2e71");
     private static readonly Guid MenuNotificationsId = new("b6f9e0d5-6c11-4b9f-9f2d-2e8a1c7b5a36");
     private static readonly Guid MenuSmsOtpId = new("7a1c2d3e-4f50-4b61-8c72-93d4e5f60718");
     private static readonly Guid MenuOrganizationsId = new("8b2d3e4f-5061-4d72-8e93-a4f5b6071829");
@@ -276,7 +281,10 @@ public class BackOfficeMenuConfiguration : IEntityTypeConfiguration<BackOfficeMe
             Seed(MenuPromotionsId, "Promotions", "Promotions", "/promotions", "tag", 12),
             Seed(MenuComplaintsId, "Complaints", "Complaints", "/complaints", "flag", 13),
             Seed(MenuAuditLogId, "AuditLog", "Audit Log", "/audit-log", "history", 14),
-            Seed(MenuSettingsId, "Settings", "Settings", "/settings", "settings", 15),
+            Seed(MenuSettingsId, "Settings", "Settings", null, "settings", 15),
+            Seed(MenuDefaultValuesId, "DefaultValues", "Default Values", "/settings/default-values", "tune", 1, MenuSettingsId),
+            Seed(MenuRateCalculatorId, "RateCalculator", "Rate Calculator", "/settings/rate-calculator", "calculate", 2, MenuSettingsId),
+            Seed(MenuJobStatusId, "JobStatus", "Job Status", "/settings/jobs", "schedule", 3, MenuSettingsId),
             Seed(MenuNotificationsId, "Notifications", "Notifications", "/notifications", "notification", 16),
             Seed(MenuSmsOtpId, "SmsOtp", "SMS / OTP", "/sms-otp", "sms", 17),
             Seed(MenuOrganizationsId, "Organizations", "Organizations", "/organizations", "organization", 18));

@@ -355,9 +355,41 @@ namespace ParkingApp.Infrastructure.Persistence.Migrations
                             CreatedAtUtc = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             Icon = "settings",
                             Key = "Settings",
-                            Route = "/settings",
                             SortOrder = 15,
                             Title = "Settings"
+                        },
+                        new
+                        {
+                            Id = new Guid("3f6a1c52-8d47-4e1b-9a63-2c5e7b9d0f14"),
+                            CreatedAtUtc = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Icon = "tune",
+                            Key = "DefaultValues",
+                            ParentMenuId = new Guid("84e39e05-07bd-4c3e-8c84-c9fa3f80bb1a"),
+                            Route = "/settings/default-values",
+                            SortOrder = 1,
+                            Title = "Default Values"
+                        },
+                        new
+                        {
+                            Id = new Guid("6b2e9d71-4c08-4f35-b1a7-8e3d5f2c6a90"),
+                            CreatedAtUtc = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Icon = "calculate",
+                            Key = "RateCalculator",
+                            ParentMenuId = new Guid("84e39e05-07bd-4c3e-8c84-c9fa3f80bb1a"),
+                            Route = "/settings/rate-calculator",
+                            SortOrder = 2,
+                            Title = "Rate Calculator"
+                        },
+                        new
+                        {
+                            Id = new Guid("a4c7e2f9-1b36-4d58-8e0a-5f9b3c6d2e71"),
+                            CreatedAtUtc = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Icon = "schedule",
+                            Key = "JobStatus",
+                            ParentMenuId = new Guid("84e39e05-07bd-4c3e-8c84-c9fa3f80bb1a"),
+                            Route = "/settings/jobs",
+                            SortOrder = 3,
+                            Title = "Job Status"
                         },
                         new
                         {
@@ -1054,18 +1086,36 @@ namespace ParkingApp.Infrastructure.Persistence.Migrations
                             Id = new Guid("63e993c1-a36a-4ad9-a083-502417a38f2a"),
                             ActionKey = "View",
                             CreatedAtUtc = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            DisplayName = "View Settings",
+                            DisplayName = "View Default Values",
                             IsActive = true,
-                            MenuKey = "Settings"
+                            MenuKey = "DefaultValues"
                         },
                         new
                         {
                             Id = new Guid("79cf45f4-97f7-4ce4-a97e-020bc299ad98"),
                             ActionKey = "Edit",
                             CreatedAtUtc = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            DisplayName = "Edit Settings",
+                            DisplayName = "Change and Reset Default Values",
                             IsActive = true,
-                            MenuKey = "Settings"
+                            MenuKey = "DefaultValues"
+                        },
+                        new
+                        {
+                            Id = new Guid("c2d8f4a6-7e19-4b53-9f0c-1a6e8d3b5c27"),
+                            ActionKey = "View",
+                            CreatedAtUtc = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DisplayName = "Use Rate Calculator",
+                            IsActive = true,
+                            MenuKey = "RateCalculator"
+                        },
+                        new
+                        {
+                            Id = new Guid("e5f3b7c1-9a24-4d76-b8e5-3c1a7f6d9b02"),
+                            ActionKey = "View",
+                            CreatedAtUtc = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DisplayName = "View Background Job Status",
+                            IsActive = true,
+                            MenuKey = "JobStatus"
                         },
                         new
                         {
@@ -1855,6 +1905,55 @@ namespace ParkingApp.Infrastructure.Persistence.Migrations
                     b.HasIndex("FreeParkingFacilityId");
 
                     b.ToTable("FreeParkingFacilityImages", (string)null);
+                });
+
+            modelBuilder.Entity("ParkingApp.Domain.JobRun", b =>
+                {
+                    b.Property<string>("JobKey")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<int>("ExpectedEverySeconds")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("IsEnabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<long?>("LastDurationMs")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("LastError")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<DateTimeOffset?>("LastFinishedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("LastOutcome")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<DateTimeOffset?>("LastStartedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("LastSucceededAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("LastSummary")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateTimeOffset?>("NextRunAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Schedule")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.HasKey("JobKey");
+
+                    b.ToTable("JobRuns", (string)null);
                 });
 
             modelBuilder.Entity("ParkingApp.Domain.Notification", b =>
@@ -2829,6 +2928,28 @@ namespace ParkingApp.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("StaffRefreshTokens", (string)null);
+                });
+
+            modelBuilder.Entity("ParkingApp.Domain.SystemSetting", b =>
+                {
+                    b.Property<string>("Key")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Value")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.HasKey("Key");
+
+                    b.ToTable("SystemSettings", (string)null);
                 });
 
             modelBuilder.Entity("ParkingApp.Domain.User", b =>

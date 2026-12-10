@@ -37,6 +37,8 @@ public class ApplicationDbContext : DbContext, IApplicationDbContext
     public DbSet<OverstayPayment> OverstayPayments => Set<OverstayPayment>();
     public DbSet<SavedParking> SavedParkings => Set<SavedParking>();
     public DbSet<WithdrawalRequest> WithdrawalRequests => Set<WithdrawalRequest>();
+    public DbSet<SystemSetting> SystemSettings => Set<SystemSetting>();
+    public DbSet<JobRun> JobRuns => Set<JobRun>();
     public DbSet<Banner> Banners => Set<Banner>();
     public DbSet<PushDevice> PushDevices => Set<PushDevice>();
     public DbSet<Notification> Notifications => Set<Notification>();
